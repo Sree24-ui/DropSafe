@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nurses — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+.subheader { background: white; border-bottom: 1px solid var(--border); padding: 14px 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(12,26,46,0.05); }
+.subheader h1 { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); }
+.subheader p  { font-size: 13px; color: var(--text-mid); margin-top: 2px; }
+.content { padding: 28px 40px; max-width: 1200px; }
+
+/* Nurse cards */
+.nurses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 6px; }
+
+.nurse-card {
+  background: white; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px 22px;
+  box-shadow: var(--shadow-sm); transition: all 0.15s;
+  position: relative;
+}
+.nurse-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.nurse-card::before { content:''; position:absolute; top:0;left:0; width:4px; height:100%; border-radius:14px 0 0 14px; background: var(--ok); }
+.nurse-card.busy   ::before { background: var(--warn); }
+.nurse-card.absent ::before { background: var(--text-dim); }
+
+.nurse-card-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.nurse-big-avatar {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
+  color: white; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,113,188,0.2);
+}
+.nurse-card-info { flex: 1; }
+.nurse-card-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.nurse-card-email { font-size: 12px; color: var(--text-dim); font-family: var(--font-mono); }
+
+/* Status selector */
+.status-pills { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.status-pill {
+  padding: 5px 12px; border-radius: 100px;
+  font-family: var(--font-mono); font-size: 10px;
+  font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase;
+  cursor: pointer; border: 1px solid var(--border);
+  background: var(--bg3); color: var(--text-dim); transition: all 0.15s;
+}
+.status-pill:hover                  { border-color: var(--border2); }
+.status-pill.sel-available          { background: rgba(0,150,90,0.1); border-color: rgba(0,150,90,0.3); color: var(--ok); }
+.status-pill.sel-busy               { background: rgba(192,112,0,0.1); border-color: rgba(192,112,0,0.3); color: var(--warn); }
+.status-pill.sel-absent             { background: var(--bg4); border-color: var(--border2); color: var(--text-dim); }
+
+/* PIN chip */
+.pin-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 12px; margin-bottom: 14px;
+  font-family: var(--font-mono);
+}
+.pin-chip-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); }
+.pin-chip-val   { font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: 4px; }
+
+/* Assigned beds */
+.beds-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.bed-chip  {
+  padding: 4px 10px; border-radius: 6px;
+  background: var(--accent-glow); border: 1px solid rgba(0,113,188,0.15);
+  font-family: var(--font-mono); font-size: 11px; color: var(--accent2);
+  font-weight: 600;
+}
+.bed-chip.removable { cursor: pointer; }
+.bed-chip.removable:hover { background: rgba(212,43,43,0.08); border-color: rgba(212,43,43,0.2); color: var(--danger); }
+
+.add-bed-row { display: flex; gap: 6px; margin-bottom: 14px; }
+.add-bed-input { flex: 1; }
+
+/* Handover banner */
+.handover-banner {
+  background: rgba(192,112,0,0.07); border: 1px solid rgba(192,112,0,0.2);
+  border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
+  font-size: 12px; color: #7a4500;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.nurse-card-footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+
+/* Handover log */
+.log-section { margin-top: 32px; }
+.log-table { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.log-head { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 80px; padding: 12px 20px; background: var(--bg3); border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); gap: 12px; }
+.log-row  { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 80px; padding: 14px 20px; border-bottom: 1px solid var(--border); align-items: center; gap: 12px; font-size: 13px; transition: background 0.1s; }
+.log-row:last-child { border-bottom: none; }
+.log-row:hover { background: var(--bg3); }
+.log-cell-primary { font-weight: 500; color: var(--text); }
+.log-cell-dim     { color: var(--text-dim); font-family: var(--font-mono); font-size: 12px; }
+.log-beds-chips   { display: flex; flex-wrap: wrap; gap: 4px; }
+.log-bed-chip     { padding: 2px 8px; border-radius: 4px; background: var(--bg3); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; color: var(--text-mid); }
+
+/* Add nurse modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(12,26,46,0.4); backdrop-filter: blur(4px); z-index: 500; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 28px 32px; width: 460px; max-width: 95vw; animation: modal-in 0.25s cubic-bezier(0.34,1.56,0.64,1); box-shadow: var(--shadow-lg); }
+@keyframes modal-in { from{opacity:0;transform:scale(0.92) translateY(14px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.modal-title  { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.modal-desc   { font-size: 14px; color: var(--text-mid); margin-bottom: 22px; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* Stats at top */
+.nurse-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 24px; }
+.nurse-stat  { background: white; padding: 16px 20px; text-align: center; }
+.nurse-stat-n { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.nurse-stat-l { font-size: 11px; font-family: var(--font-mono); letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); }
+
+.empty-log { padding: 40px; text-align: center; color: var(--text-mid); font-size: 14px; }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="subheader">
+  <div><h1>Nurses</h1><p id="nurse-count-sub">Manage nurses in your hospital</p></div>
+  <div style="display:flex;gap:10px;">
+    <a href="/handover" class="btn btn-secondary">🔄 Handover Panel</a>
+    <button class="btn btn-primary" onclick="openAddNurseModal()">+ Add Nurse</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- Nurse stats -->
+  <div class="nurse-stats">
+    <div class="nurse-stat"><div class="nurse-stat-n" id="ns-total" style="color:var(--accent)">—</div><div class="nurse-stat-l">Total Nurses</div></div>
+    <div class="nurse-stat"><div class="nurse-stat-n" id="ns-available" style="color:var(--ok)">—</div><div class="nurse-stat-l">Available</div></div>
+    <div class="nurse-stat"><div class="nurse-stat-n" id="ns-busy" style="color:var(--warn)">—</div><div class="nurse-stat-l">Busy</div></div>
+    <div class="nurse-stat"><div class="nurse-stat-n" id="ns-absent" style="color:var(--text-dim)">—</div><div class="nurse-stat-l">Absent</div></div>
+  </div>
+
+  <!-- Nurse cards grid -->
+  <div class="page-header" style="margin-bottom:16px;">
+    <div><div class="page-title" style="font-size:18px;">On-Duty Nurses</div><div class="page-subtitle">Click status pills to change availability. Manage bed assignments below.</div></div>
+  </div>
+
+  <div id="nurses-grid" class="nurses-grid">
+    <div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-mid)">Loading nurses…</div>
+  </div>
+
+  <!-- Handover log -->
+  <div class="log-section">
+    <div class="page-header" style="margin-bottom:16px;">
+      <div><div class="page-title" style="font-size:18px;">Handover Log</div><div class="page-subtitle">Recent authority transfers between nurses</div></div>
+    </div>
+    <div class="log-table">
+      <div class="log-head"><span>From → To</span><span>Beds</span><span>Time</span><span>Status</span><span></span></div>
+      <div id="handover-log-body">
+        <div class="empty-log">No handovers recorded yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Nurse manually modal -->
+<div class="modal-overlay" id="add-nurse-modal">
+  <div class="modal">
+    <div class="modal-title">Add Nurse</div>
+    <div class="modal-desc">Manually register a nurse to your hospital. They'll get a unique PIN assigned automatically.</div>
+    <div id="add-nurse-msg" class="msg-box"></div>
+    <div class="form-group"><label class="form-label">Full Name</label><div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="n-name" class="form-input" placeholder="Priya Sharma" /></div></div>
+    <div class="form-group"><label class="form-label">Email</label><div class="input-wrap"><span class="input-icon">📧</span><input type="email" id="n-email" class="form-input" placeholder="nurse@hospital.com" /></div></div>
+    <div class="form-group"><label class="form-label">Temporary Password</label><div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="n-pw" class="form-input" placeholder="Min 8 chars" /><button class="pw-toggle" onclick="togglePw('n-pw',this)">👁</button></div></div>
+    <div id="new-pin-reveal" style="display:none;">
+      <div style="background:rgba(0,150,90,0.07);border:1px solid rgba(0,150,90,0.2);border-radius:var(--radius);padding:16px;text-align:center;margin-bottom:12px;">
+        <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;">Assigned PIN</div>
+        <div id="new-pin-val" style="font-family:var(--font-mono);font-size:36px;font-weight:700;letter-spacing:10px;color:var(--ok);">—</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:8px;">Give this PIN to the nurse. It's needed for bag confirmations &amp; handovers.</div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="closeAddNurseModal()">Done ✓</button>
+    </div>
+    <div class="modal-footer" id="add-nurse-footer">
+      <button class="btn btn-ghost" onclick="closeAddNurseModal()">Cancel</button>
+      <button class="btn btn-primary" id="add-nurse-btn" onclick="addNurse()">
+        <span class="btn-text">Add Nurse →</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Assign beds modal -->
+<div class="modal-overlay" id="assign-modal">
+  <div class="modal">
+    <div class="modal-title">Assign Beds — <span id="assign-nurse-name">Nurse</span></div>
+    <div class="modal-desc">Enter bed IDs (e.g. BED_01) to assign to this nurse. These will appear on their dashboard.</div>
+    <div id="assign-msg" class="msg-box"></div>
+    <div id="assign-current-beds" class="beds-row" style="margin-bottom:12px;"></div>
+    <div class="add-bed-row">
+      <div class="input-wrap add-bed-input"><span class="input-icon">🛏️</span><input type="text" id="assign-bed-input" class="form-input" placeholder="BED_07" onkeydown="if(event.key==='Enter')addBedToList()" /></div>
+      <button class="btn btn-secondary" onclick="addBedToList()">+ Add</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAssign()">Cancel</button>
+      <button class="btn btn-primary" id="assign-btn" onclick="saveAssignment()">
+        <span class="btn-text">Save Assignment</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/shared.js"></script>
+<script>
+renderNav('nurses');
+if (!DS.requireAuth()) throw 0;
+// Nurses page is admin-only
+const session = DS.getSession();
+if (session?.role !== 'admin') { window.location.href='/dashboard'; throw 0; }
+
+let nursesData = [];
+let assignNurseId = null;
+let assignBedsList = [];
+
+// ── DEMO NURSES ────────────────────────────────────────────────────
+const DEMO_NURSES = [
+  { nurse_id:'n1', name:'Priya Sharma',  email:'priya@cityhospital.com',  pin:'11111', assigned_beds:['BED_01','BED_02'], status:'available', handover_to:null, handover_to_name:null },
+  { nurse_id:'n2', name:'Anita Desai',   email:'anita@cityhospital.com',   pin:'22222', assigned_beds:['BED_03','BED_04'], status:'busy',      handover_to:'n3', handover_to_name:'Kavya Nair' },
+  { nurse_id:'n3', name:'Kavya Nair',    email:'kavya@cityhospital.com',   pin:'33333', assigned_beds:['BED_05'],          status:'available', handover_to:null, handover_to_name:null },
+  { nurse_id:'n4', name:'Sunita Rao',    email:'sunita@cityhospital.com',  pin:'44444', assigned_beds:[],                  status:'absent',    handover_to:null, handover_to_name:null },
+];
+
+const DEMO_LOG = [
+  { from_nurse:'Anita Desai', to_nurse:'Kavya Nair', beds:['BED_03','BED_04'], timestamp: new Date(Date.now()-600000).toISOString(), status:'active' },
+];
+
+async function loadNurses() {
+  let nurses, log;
+  try {
+    const res = await fetch('/api/nurses', { headers: DS.headers() });
+    if (!res.ok) throw new Error();
+    nurses = await res.json();
+    const lr = await fetch('/api/handover/log', { headers: DS.headers() });
+    log = await lr.json();
+  } catch {
+    nurses = DEMO_NURSES;
+    log    = DEMO_LOG;
+  }
+  nursesData = nurses;
+
+  // Update stats
+  const total = nurses.length;
+  const avail = nurses.filter(n=>n.status==='available').length;
+  const busy  = nurses.filter(n=>n.status==='busy').length;
+  const abs   = nurses.filter(n=>n.status==='absent').length;
+  document.getElementById('ns-total').textContent     = total;
+  document.getElementById('ns-available').textContent = avail;
+  document.getElementById('ns-busy').textContent      = busy;
+  document.getElementById('ns-absent').textContent    = abs;
+  document.getElementById('nurse-count-sub').textContent = `${total} nurse${total===1?'':'s'} · ${avail} available`;
+
+  renderNurseCards(nurses);
+  renderHandoverLog(log);
+}
+
+function renderNurseCards(nurses) {
+  if (!nurses.length) {
+    document.getElementById('nurses-grid').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-mid)">No nurses registered yet. Click "Add Nurse" to get started.</div>`;
+    return;
+  }
+  document.getElementById('nurses-grid').innerHTML = nurses.map(renderNurseCard).join('');
+}
+
+function renderNurseCard(n) {
+  const initials = n.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const statusLabels = { available:'🟢 Available', busy:'🟡 Busy', absent:'⬜ Absent' };
+  const beds = n.assigned_beds || [];
+
+  const handoverBanner = n.handover_to_name ? `
+    <div class="handover-banner">
+      🔄 Handover active → <strong>${n.handover_to_name}</strong>
+    </div>` : '';
+
+  return `
+    <div class="nurse-card ${n.status}" id="ncard-${n.nurse_id}">
+      <div class="nurse-card-top">
+        <div class="nurse-big-avatar">${initials}</div>
+        <div class="nurse-card-info">
+          <div class="nurse-card-name">${n.name}</div>
+          <div class="nurse-card-email">${n.email}</div>
+        </div>
+      </div>
+      ${handoverBanner}
+      <div class="pin-chip">
+        <span class="pin-chip-label">PIN</span>
+        <span class="pin-chip-val">${n.pin}</span>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">Status</div>
+      <div class="status-pills">
+        ${['available','busy','absent'].map(s => `
+          <button class="status-pill ${n.status===s?`sel-${s}`:''}"
+                  onclick="changeStatus('${n.nurse_id}','${s}')">
+            ${statusLabels[s]}
+          </button>`).join('')}
+      </div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">Assigned Beds (${beds.length})</div>
+      <div class="beds-row">
+        ${beds.length ? beds.map(b=>`<span class="bed-chip">${b}</span>`).join('') : '<span style="font-size:12px;color:var(--text-dim)">No beds assigned</span>'}
+      </div>
+      <div class="nurse-card-footer">
+        <button class="btn btn-secondary btn-sm" onclick="openAssign('${n.nurse_id}','${n.name}')">✏️ Assign Beds</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteNurse('${n.nurse_id}','${n.name}')">🗑</button>
+      </div>
+    </div>`;
+}
+
+function renderHandoverLog(log) {
+  if (!log||!log.length) {
+    document.getElementById('handover-log-body').innerHTML = '<div class="empty-log">No handovers recorded yet.</div>';
+    return;
+  }
+  document.getElementById('handover-log-body').innerHTML = log.map(entry => {
+    const time  = new Date(entry.timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+    const bedChips = (entry.beds||[]).map(b=>`<span class="log-bed-chip">${b}</span>`).join('');
+    const isActive = entry.status==='active';
+    return `<div class="log-row">
+      <div><div class="log-cell-primary">${entry.from_nurse}</div><div style="font-size:12px;color:var(--text-dim)">→ ${entry.to_nurse}</div></div>
+      <div class="log-beds-chips">${bedChips}</div>
+      <div class="log-cell-dim">${time}</div>
+      <div><span class="tag ${isActive?'tag-warn':'tag-ok'}">${isActive?'Active':'Resolved'}</span></div>
+      <div>${isActive ? `<button class="btn btn-ghost btn-sm" onclick="resolveHandover('${entry.id||''}')">Resolve</button>`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── ACTIONS ────────────────────────────────────────────────────────
+async function changeStatus(nurseId, newStatus) {
+  const nurse = nursesData.find(n=>n.nurse_id===nurseId);
+  if (nurse) nurse.status = newStatus;
+  renderNurseCards(nursesData);
+  try { await fetch(`/api/nurses/${nurseId}`, {method:'PATCH', headers:DS.headers(), body:JSON.stringify({status:newStatus})}); } catch {}
+  showToast('ok','Status updated',`${nurse?.name} → ${newStatus}`);
+  loadNurses();
+}
+
+async function deleteNurse(nurseId, name) {
+  if (!confirm(`Remove ${name} from your hospital?`)) return;
+  nursesData = nursesData.filter(n=>n.nurse_id!==nurseId);
+  renderNurseCards(nursesData);
+  try { await fetch(`/api/nurses/${nurseId}`, {method:'DELETE', headers:DS.headers()}); } catch {}
+  showToast('warning','Nurse removed',`${name} has been removed.`);
+}
+
+async function resolveHandover(logId) {
+  try { await fetch('/api/handover/resolve', {method:'POST', headers:DS.headers()}); } catch {}
+  loadNurses(); showToast('ok','Handover resolved','Beds returned to original nurse.');
+}
+
+// ── ADD NURSE MODAL ────────────────────────────────────────────────
+function openAddNurseModal() {
+  document.getElementById('n-name').value  = '';
+  document.getElementById('n-email').value = '';
+  document.getElementById('n-pw').value    = '';
+  document.getElementById('new-pin-reveal').style.display = 'none';
+  document.getElementById('add-nurse-footer').style.display = 'flex';
+  hideMsg('add-nurse-msg');
+  document.getElementById('add-nurse-modal').classList.add('open');
+}
+function closeAddNurseModal() { document.getElementById('add-nurse-modal').classList.remove('open'); loadNurses(); }
+
+async function addNurse() {
+  const name  = document.getElementById('n-name').value.trim();
+  const email = document.getElementById('n-email').value.trim();
+  const pw    = document.getElementById('n-pw').value;
+  const btn   = document.getElementById('add-nurse-btn');
+  if (!name)  { showMsg('add-nurse-msg','error','Name required.'); return; }
+  if (!/\S+@\S+\.\S+/.test(email)) { showMsg('add-nurse-msg','error','Valid email required.'); return; }
+  if (pw.length < 8) { showMsg('add-nurse-msg','error','Password ≥ 8 chars.'); return; }
+  setLoading(btn, true);
+  try {
+    const res  = await fetch('/api/nurse/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, email, password:pw, hospital_token: session.token})});
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('new-pin-val').textContent = data.pin;
+      document.getElementById('new-pin-reveal').style.display = 'block';
+      document.getElementById('add-nurse-footer').style.display = 'none';
+      showToast('ok','Nurse added',`${name} — PIN: ${data.pin}`);
+      setLoading(btn,false); return;
+    }
+    showMsg('add-nurse-msg','error', data.error||'Failed.');
+  } catch {
+    // Demo fallback
+    const fakePin = String(Math.floor(10000+Math.random()*90000));
+    document.getElementById('new-pin-val').textContent = fakePin;
+    document.getElementById('new-pin-reveal').style.display = 'block';
+    document.getElementById('add-nurse-footer').style.display = 'none';
+    showToast('ok','Nurse added (demo)',`${name} — PIN: ${fakePin}`);
+  }
+  setLoading(btn, false);
+}
+
+// ── ASSIGN BEDS MODAL ──────────────────────────────────────────────
+function openAssign(nurseId, nurseName) {
+  assignNurseId = nurseId;
+  const nurse   = nursesData.find(n=>n.nurse_id===nurseId);
+  assignBedsList = [...(nurse?.assigned_beds||[])];
+  document.getElementById('assign-nurse-name').textContent = nurseName;
+  document.getElementById('assign-bed-input').value = '';
+  hideMsg('assign-msg');
+  renderAssignBeds();
+  document.getElementById('assign-modal').classList.add('open');
+}
+
+function renderAssignBeds() {
+  document.getElementById('assign-current-beds').innerHTML =
+    assignBedsList.map(b=>`<span class="bed-chip removable" onclick="removeBedFromList('${b}')" title="Click to remove">${b} ✕</span>`).join('') ||
+    '<span style="font-size:12px;color:var(--text-dim)">No beds yet — add below</span>';
+}
+
+function addBedToList() {
+  const val = document.getElementById('assign-bed-input').value.trim().toUpperCase();
+  if (!val) return;
+  if (!assignBedsList.includes(val)) { assignBedsList.push(val); renderAssignBeds(); }
+  document.getElementById('assign-bed-input').value = '';
+}
+
+function removeBedFromList(b) { assignBedsList = assignBedsList.filter(x=>x!==b); renderAssignBeds(); }
+function closeAssign() { document.getElementById('assign-modal').classList.remove('open'); }
+
+async function saveAssignment() {
+  const btn = document.getElementById('assign-btn');
+  setLoading(btn, true);
+  try { await fetch('/api/nurses/assign', {method:'POST', headers:DS.headers(), body:JSON.stringify({nurse_id:assignNurseId, beds:assignBedsList})}); } catch {}
+  const nurse = nursesData.find(n=>n.nurse_id===assignNurseId);
+  if (nurse) nurse.assigned_beds = [...assignBedsList];
+  await new Promise(r=>setTimeout(r,400));
+  setLoading(btn,false);
+  closeAssign(); renderNurseCards(nursesData);
+  showToast('ok','Beds assigned',`${assignBedsList.length} bed(s) assigned.`);
+}
+
+// Close modals on overlay click
+['add-nurse-modal','assign-modal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click', e=>{
+    if (e.target===document.getElementById(id)) { closeAddNurseModal(); closeAssign(); }
+  });
+});
+
+loadNurses();
+setInterval(loadNurses, 10000);
+</script>
+</body>
+</html>

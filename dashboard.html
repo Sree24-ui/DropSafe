@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+/* ── SUBHEADER ───────────────────────────────────────────── */
+.subheader {
+  background: white; border-bottom: 1px solid var(--border);
+  padding: 14px 40px; display: flex;
+  align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(12,26,46,0.05);
+}
+.subheader-left h1 { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); }
+.subheader-left p  { font-size: 13px; color: var(--text-mid); margin-top: 2px; }
+.subheader-right   { display: flex; align-items: center; gap: 12px; }
+#clock-display     { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
+
+/* ── STATS STRIP ─────────────────────────────────────────── */
+.stats-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.stat-box { background: white; padding: 18px 28px; display: flex; align-items: center; gap: 14px; }
+.stat-box-icon { font-size: 26px; }
+.stat-box-num { font-family: var(--font-mono); font-size: 30px; font-weight: 700; line-height: 1; }
+.stat-box-label { font-size: 11px; font-family: var(--font-mono); letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); margin-top: 3px; }
+.num-danger { color: var(--danger); }
+.num-warn   { color: var(--warn); }
+.num-ok     { color: var(--ok); }
+.num-accent { color: var(--accent); }
+
+/* ── GRID AREA ───────────────────────────────────────────── */
+.grid-area { padding: 24px 40px; background: var(--bg); }
+
+.grid-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px; gap: 12px; flex-wrap: wrap;
+}
+.section-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-mid); font-weight: 600; }
+.filter-pills  { display: flex; gap: 6px; }
+.filter-pill   {
+  padding: 5px 12px; border-radius: 100px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+  border: 1px solid var(--border); background: white; color: var(--text-mid);
+  transition: all 0.15s;
+}
+.filter-pill.active { border-color: var(--accent); background: var(--accent-glow); color: var(--accent); }
+.filter-pill.ok     { border-color: var(--ok);     background: rgba(0,150,90,0.08); color: var(--ok); }
+.filter-pill.warn   { border-color: var(--warn);   background: rgba(192,112,0,0.08); color: var(--warn); }
+.filter-pill.danger { border-color: var(--danger); background: rgba(212,43,43,0.08); color: var(--danger); }
+.refresh-label { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+
+#bed-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* ── BED CARD ────────────────────────────────────────────── */
+.bed-card {
+  background: white; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 20px;
+  position: relative; overflow: hidden; transition: all 0.15s;
+  box-shadow: var(--shadow-sm);
+}
+.bed-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+.bed-card::before {
+  content:''; position: absolute; top: 0; left: 0;
+  width: 4px; height: 100%; background: var(--ok);
+  border-radius: 14px 0 0 14px;
+}
+.bed-card.status-LOW::before     { background: var(--warn); }
+.bed-card.status-CRITICAL::before { background: var(--danger); animation: crit-bar 0.7s ease-in-out infinite alternate; }
+@keyframes crit-bar { from{box-shadow:none} to{box-shadow:0 0 8px var(--danger)} }
+.bed-card.offline { opacity: 0.6; }
+.bed-card.offline::before { background: var(--text-dim); }
+
+/* Persistent alert banner */
+.alert-banner {
+  display: none; background: rgba(212,43,43,0.07);
+  border: 1px solid rgba(212,43,43,0.2);
+  border-radius: 6px; padding: 8px 10px;
+  margin-bottom: 12px; font-size: 12px; color: var(--danger);
+  font-family: var(--font-mono); letter-spacing: 0.5px;
+  animation: alert-pulse 2s ease-in-out infinite;
+}
+.alert-banner.show { display: flex; align-items: center; gap: 8px; }
+@keyframes alert-pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.card-bed-id { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text); }
+.card-ward   { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-mid); margin-top: 2px; }
+
+/* Percentage */
+.drip-pct-num { font-family: var(--font-mono); font-size: 30px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+.drip-pct-num.ok   { color: var(--ok); }
+.drip-pct-num.warn { color: var(--warn); }
+.drip-pct-num.crit { color: var(--danger); }
+
+.progress-track { width:100%; height:6px; background:var(--border); border-radius:3px; overflow:hidden; margin-bottom:5px; }
+.progress-fill  { height:100%; border-radius:3px; transition: width 1.2s ease; }
+.progress-fill.ok   { background: var(--ok); }
+.progress-fill.warn { background: var(--warn); }
+.progress-fill.crit { background: var(--danger); animation: crit-shimmer 1.8s linear infinite; background-size: 200%; background-image: linear-gradient(90deg, var(--danger) 0%, #ff7a7a 50%, var(--danger) 100%); }
+@keyframes crit-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* Nurse assignment */
+.card-nurse-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.nurse-avatar {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent-glow);
+  border: 1px solid rgba(0,113,188,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--accent2);
+  font-family: var(--font-display); flex-shrink: 0;
+}
+.nurse-info { flex: 1; min-width: 0; }
+.nurse-name { font-size: 12px; font-weight: 500; color: var(--text-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nurse-status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.nurse-status-dot.available { background: var(--ok); }
+.nurse-status-dot.busy      { background: var(--warn); }
+.nurse-status-dot.absent    { background: var(--text-dim); }
+
+/* Sparkline */
+.sparkline-area { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+.sparkline-lbl  { font-size: 10px; font-family: var(--font-mono); color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+.sparkline-svg  { width: 100%; height: 30px; }
+
+/* Card footer */
+.card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+.card-weight { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+
+/* Settings cog */
+.card-actions { display: flex; gap: 6px; align-items: center; }
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--bg3); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; cursor: pointer; transition: all 0.12s;
+}
+.icon-btn:hover { background: var(--bg4); border-color: var(--border2); }
+
+/* Confirm change button */
+.confirm-change-btn {
+  display: none; padding: 6px 12px; border-radius: 6px;
+  background: rgba(212,43,43,0.08); color: var(--danger);
+  border: 1px solid rgba(212,43,43,0.2);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
+  transition: all 0.15s; animation: confirm-pulse 2s ease-in-out infinite;
+}
+.confirm-change-btn.visible { display: block; }
+.confirm-change-btn:hover   { background: rgba(212,43,43,0.14); }
+@keyframes confirm-pulse { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 0 3px rgba(212,43,43,0.1)} }
+
+/* Empty state */
+.empty-state { grid-column: 1/-1; text-align: center; padding: 80px 20px; background: white; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+.empty-state .big-icon { font-size: 52px; margin-bottom: 14px; }
+.empty-state h3 { font-family: var(--font-display); font-size: 18px; color: var(--text); margin-bottom: 6px; }
+.empty-state p  { font-size: 14px; color: var(--text-mid); max-width: 300px; margin: 0 auto 20px; }
+
+/* ── MODALS ──────────────────────────────────────────────── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(12,26,46,0.4); backdrop-filter: blur(4px);
+  z-index: 500; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: white; border: 1px solid var(--border2);
+  border-radius: var(--radius-lg); padding: 28px 32px;
+  width: 460px; max-width: 95vw;
+  animation: modal-in 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: var(--shadow-lg);
+}
+@keyframes modal-in { from{opacity:0;transform:scale(0.92) translateY(16px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.modal-title  { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.modal-desc   { font-size: 14px; color: var(--text-mid); margin-bottom: 22px; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* Per-bed settings: custom override toggle */
+.custom-toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px;
+}
+.toggle { width: 40px; height: 22px; background: var(--border2); border-radius: 100px; position: relative; cursor: pointer; transition: background 0.2s; }
+.toggle.on { background: var(--accent); }
+.toggle-knob { width: 16px; height: 16px; border-radius: 50%; background: white; position: absolute; top: 3px; left: 3px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+.toggle.on .toggle-knob { transform: translateX(18px); }
+
+/* PIN confirm modal: big PIN input */
+.pin-input-wrap { position: relative; }
+.pin-input {
+  width: 100%; text-align: center;
+  font-family: var(--font-mono); font-size: 36px; font-weight: 700;
+  letter-spacing: 12px; padding: 20px 14px;
+  background: var(--bg3); border: 2px solid var(--border);
+  border-radius: var(--radius); color: var(--text); outline: none;
+  transition: border-color 0.2s;
+}
+.pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,113,188,0.1); }
+.pin-input::placeholder { font-size: 20px; letter-spacing: 4px; color: var(--text-dim); }
+
+.nurse-role-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 100px;
+  background: rgba(0,113,188,0.07); border: 1px solid rgba(0,113,188,0.15);
+  font-family: var(--font-mono); font-size: 10px; color: var(--accent2);
+  font-weight: 600; letter-spacing: 0.5px;
+}
+
+/* Nurse view: My beds header */
+.my-beds-banner {
+  background: rgba(0,113,188,0.05);
+  border: 1px solid rgba(0,113,188,0.15);
+  border-radius: var(--radius); padding: 12px 16px;
+  margin-bottom: 18px; display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap;
+}
+.my-beds-banner .nurse-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.my-beds-banner .nurse-sub  { font-size: 12px; color: var(--text-mid); }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<!-- Subheader -->
+<div class="subheader">
+  <div class="subheader-left">
+    <h1 id="dash-title">Dashboard</h1>
+    <p id="dash-subtitle">Live IV monitoring</p>
+  </div>
+  <div class="subheader-right">
+    <span id="clock-display"></span>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <a href="/handover" class="btn btn-secondary btn-sm" id="handover-btn" style="display:none">🔄 Handover</a>
+    <a href="/devices" class="btn btn-secondary btn-sm" id="add-device-btn">+ Device</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-box"><div class="stat-box-icon">🔴</div><div><div class="stat-box-num num-danger" id="stat-critical">—</div><div class="stat-box-label">Critical</div></div></div>
+  <div class="stat-box"><div class="stat-box-icon">🟡</div><div><div class="stat-box-num num-warn"   id="stat-low">—</div><div class="stat-box-label">Low</div></div></div>
+  <div class="stat-box"><div class="stat-box-icon">🟢</div><div><div class="stat-box-num num-ok"     id="stat-ok">—</div><div class="stat-box-label">Normal</div></div></div>
+  <div class="stat-box"><div class="stat-box-icon">📡</div><div><div class="stat-box-num num-accent" id="stat-online">—</div><div class="stat-box-label">Online</div></div></div>
+</div>
+
+<!-- Bed Grid -->
+<div class="grid-area">
+  <div class="grid-toolbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="section-label" id="grid-label">All Beds</span>
+      <div id="my-nurse-badge" style="display:none"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="filter-pills">
+        <button class="filter-pill active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-pill danger"  onclick="setFilter('CRITICAL',this)">Critical</button>
+        <button class="filter-pill warn"    onclick="setFilter('LOW',this)">Low</button>
+        <button class="filter-pill ok"      onclick="setFilter('OK',this)">Normal</button>
+      </div>
+      <span class="refresh-label" id="refresh-label">Connecting…</span>
+    </div>
+  </div>
+  <div id="bed-grid"></div>
+</div>
+
+<!-- ── PER-BED SETTINGS MODAL ─────────────────────────────── -->
+<div class="modal-overlay" id="bed-settings-modal">
+  <div class="modal">
+    <div class="modal-title">⚙️ Bed Settings — <span id="bsm-bed-id">BED_01</span></div>
+    <div class="modal-desc">Override global alert thresholds and bag weight for this specific bed.</div>
+    <div id="bsm-msg" class="msg-box"></div>
+
+    <div class="custom-toggle-row">
+      <div>
+        <div style="font-size:14px;font-weight:500;color:var(--text);">Use custom settings</div>
+        <div style="font-size:12px;color:var(--text-mid)">Override hospital-wide defaults for this bed</div>
+      </div>
+      <div class="toggle" id="bsm-toggle" onclick="toggleBedCustom()"><div class="toggle-knob"></div></div>
+    </div>
+
+    <div id="bsm-fields">
+      <div class="form-group">
+        <label class="form-label">Full Bag Weight (grams)</label>
+        <div class="input-wrap"><span class="input-icon">⚖️</span><input type="number" id="bsm-weight" class="form-input" placeholder="500" min="50" max="5000" /></div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">500ml saline = ~500g · 1000ml = ~1000g</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="form-group">
+          <label class="form-label">🟡 Low Threshold %</label>
+          <div class="input-wrap"><span class="input-icon">📉</span><input type="number" id="bsm-tlow" class="form-input" placeholder="10" min="2" max="40" /></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔴 Critical Threshold %</label>
+          <div class="input-wrap"><span class="input-icon">🚨</span><input type="number" id="bsm-tcrit" class="form-input" placeholder="5" min="1" max="20" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeBedSettings()">Cancel</button>
+      <button class="btn btn-primary" id="bsm-save-btn" onclick="saveBedSettings()">
+        <span class="btn-text">Save Settings</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONFIRM BAG CHANGE MODAL ───────────────────────────── -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-title">✅ Confirm Bag Changed</div>
+    <div class="modal-desc">Enter your nurse PIN to confirm that the IV bag has been physically replaced. This will clear the persistent alert.</div>
+    <div id="confirm-msg" class="msg-box"></div>
+
+    <div style="text-align:center;margin-bottom:18px;">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;">Bed</div>
+      <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--text)" id="confirm-bed-id">BED_01</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Your 5-digit Nurse PIN</label>
+      <input type="password" id="confirm-pin" class="pin-input" placeholder="• • • • •" maxlength="5" inputmode="numeric" pattern="[0-9]*" />
+    </div>
+    <div style="background:rgba(212,43,43,0.05);border:1px solid rgba(212,43,43,0.12);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--danger);margin-bottom:4px;">
+      ⚠️ This confirms you have physically replaced the bag. Only confirm after the actual change.
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-primary" id="confirm-btn" onclick="submitConfirm()">
+        <span class="btn-text">Confirm Bag Changed ✓</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/static/shared.js"></script>
+<script>
+renderNav('dashboard');
+if (!DS.requireAuth()) throw 0;
+startClock('clock-display');
+
+const session  = DS.getSession();
+const isNurse  = session?.role === 'nurse';
+const isAdmin  = session?.role === 'admin';
+
+// Update UI for role
+if (session) {
+  document.getElementById('dash-title').textContent = session.hospital_name || session.name || 'Dashboard';
+  document.getElementById('dash-subtitle').textContent = isNurse
+    ? `Nurse: ${session.name} · PIN: ${session.pin || '—'}`
+    : 'Live IV monitoring — all beds';
+}
+if (isNurse) {
+  document.getElementById('handover-btn').style.display = 'flex';
+  document.getElementById('add-device-btn').style.display = 'none';
+  const badge = document.getElementById('my-nurse-badge');
+  badge.style.display = 'flex';
+  badge.innerHTML = `<span class="nurse-role-badge">👩‍⚕️ ${session.name} · PIN: ${session.pin || '—'}</span>`;
+  document.getElementById('grid-label').textContent = 'My Assigned Beds';
+}
+
+// ── STATE ────────────────────────────────────────────────────────
+let allBeds       = [];
+let bedHistory    = {};
+let prevStatuses  = {};
+let activeFilter  = 'all';
+let activeBedId   = null;   // for modals
+
+// ── DEMO DATA ─────────────────────────────────────────────────────
+let DEMO_BEDS = [
+  { bed_id:'BED_01', ward:'ICU-A',  weight_grams:481, pct_remaining:96.2, status:'OK',       online:true,  assigned_nurse:'Priya Sharma',     assigned_nurse_status:'available', active_alert:null,      bed_settings:{full_bag_weight_g:500,threshold_low:10,threshold_crit:5,use_custom:false}, last_seen: new Date().toISOString() },
+  { bed_id:'BED_02', ward:'ICU-A',  weight_grams:213, pct_remaining:42.6, status:'OK',       online:true,  assigned_nurse:'Priya Sharma',     assigned_nurse_status:'available', active_alert:null,      bed_settings:{full_bag_weight_g:500,threshold_low:10,threshold_crit:5,use_custom:false}, last_seen: new Date().toISOString() },
+  { bed_id:'BED_03', ward:'Ward-B', weight_grams:37,  pct_remaining:7.4,  status:'LOW',      online:true,  assigned_nurse:'Anita Desai',      assigned_nurse_status:'busy',      active_alert:{pct:7.4,status:'LOW',resolved:false,created_at:new Date().toISOString()},    bed_settings:{full_bag_weight_g:500,threshold_low:10,threshold_crit:5,use_custom:false}, last_seen: new Date().toISOString() },
+  { bed_id:'BED_04', ward:'Ward-B', weight_grams:14,  pct_remaining:2.8,  status:'CRITICAL', online:true,  assigned_nurse:'Anita Desai',      assigned_nurse_status:'busy',      active_alert:{pct:2.8,status:'CRITICAL',resolved:false,created_at:new Date().toISOString()}, bed_settings:{full_bag_weight_g:500,threshold_low:10,threshold_crit:5,use_custom:false}, last_seen: new Date().toISOString() },
+  { bed_id:'BED_05', ward:'Ward-C', weight_grams:302, pct_remaining:60.4, status:'OK',       online:true,  assigned_nurse:'Kavya Nair',       assigned_nurse_status:'available', active_alert:null,      bed_settings:{full_bag_weight_g:500,threshold_low:10,threshold_crit:5,use_custom:false}, last_seen: new Date().toISOString() },
+  { bed_id:'BED_06', ward:'Ward-C', weight_grams:0,   pct_remaining:0,    status:'OFFLINE',  online:false, assigned_nurse:null,               assigned_nurse_status:null,        active_alert:null,      bed_settings:{full_bag_weight_g:500,threshold_low:10,threshold_crit:5,use_custom:false}, last_seen: new Date().toISOString() },
+];
+
+function getDemoBeds() {
+  DEMO_BEDS.forEach(b => {
+    if (!b.online) return;
+    b.weight_grams   = Math.max(0, b.weight_grams - Math.random()*1.5);
+    b.pct_remaining  = (b.weight_grams / (b.bed_settings?.full_bag_weight_g||500)) * 100;
+    const tl = b.bed_settings?.threshold_low  || 10;
+    const tc = b.bed_settings?.threshold_crit || 5;
+    const st = b.pct_remaining > tl ? 'OK' : b.pct_remaining > tc ? 'LOW' : 'CRITICAL';
+    if ((st==='LOW'||st==='CRITICAL') && !b.active_alert) {
+      b.active_alert = { pct: b.pct_remaining, status: st, resolved: false, created_at: new Date().toISOString() };
+    }
+    b.status   = st;
+    b.last_seen = new Date().toISOString();
+    if (!bedHistory[b.bed_id]) bedHistory[b.bed_id] = [];
+    bedHistory[b.bed_id].push({ pct: b.pct_remaining, t: new Date().toLocaleTimeString(), w: b.weight_grams });
+    if (bedHistory[b.bed_id].length > 30) bedHistory[b.bed_id].shift();
+  });
+  // Nurse: only show assigned beds
+  if (isNurse && session.assigned_beds?.length) {
+    return DEMO_BEDS.filter(b => session.assigned_beds.includes(b.bed_id));
+  }
+  return DEMO_BEDS;
+}
+
+// ── FILTER ───────────────────────────────────────────────────────
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBeds(allBeds);
+}
+
+// ── FETCH ────────────────────────────────────────────────────────
+async function fetchData() {
+  let beds;
+  try {
+    const res = await fetch('/api/beds', { headers: DS.headers() });
+    if (res.status === 401) { DS.logout(); return; }
+    if (!res.ok) throw new Error();
+    beds = await res.json();
+    await Promise.all(beds.map(async b => {
+      try { const hr = await fetch(`/api/history/${b.bed_id}`, {headers:DS.headers()}); bedHistory[b.bed_id] = await hr.json(); } catch {}
+    }));
+  } catch { beds = getDemoBeds(); }
+
+  allBeds = beds;
+
+  let nCrit=0, nLow=0, nOk=0, nOnline=0;
+  beds.forEach(b => {
+    if (!b.online) return; nOnline++;
+    if      (b.status==='CRITICAL') nCrit++;
+    else if (b.status==='LOW')      nLow++;
+    else                            nOk++;
+  });
+  document.getElementById('stat-critical').textContent = nCrit;
+  document.getElementById('stat-low').textContent      = nLow;
+  document.getElementById('stat-ok').textContent       = nOk;
+  document.getElementById('stat-online').textContent   = nOnline;
+
+  beds.forEach(b => {
+    const had = prevStatuses[b.bed_id];
+    if (b.status==='CRITICAL' && had!=='CRITICAL')
+      showToast('danger','⚠ Critical Alert',`${b.bed_id} (${b.ward}) — ${b.pct_remaining?.toFixed(1)}% remaining!`);
+    if (b.status==='LOW' && had==='OK')
+      showToast('warning','Low Fluid',`${b.bed_id} (${b.ward}) is running low.`);
+    prevStatuses[b.bed_id] = b.status;
+  });
+
+  renderBeds(beds);
+  document.getElementById('refresh-label').textContent = `Updated ${new Date().toLocaleTimeString('en-IN',{hour12:false})}`;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function pctClass(p) { return p > 10 ? 'ok' : p > 5 ? 'warn' : 'crit'; }
+const pctColors = { ok:'var(--ok)', warn:'var(--warn)', crit:'var(--danger)' };
+
+function renderBeds(beds) {
+  const filtered = activeFilter==='all' ? beds : beds.filter(b => b.status===activeFilter);
+  if (!filtered.length) {
+    document.getElementById('bed-grid').innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">🔍</div>
+        <h3>No beds match</h3>
+        <p>Try a different filter.</p>
+        <button class="btn btn-secondary" onclick="setFilter('all',document.querySelector('.filter-pill'))">Show all</button>
+      </div>`;
+    return;
+  }
+  document.getElementById('bed-grid').innerHTML = filtered.map(renderCard).join('');
+  filtered.forEach(b => {
+    const svgEl = document.getElementById(`spark-${b.bed_id}`);
+    if (svgEl) drawSparkline(svgEl, bedHistory[b.bed_id]||[], b.status);
+  });
+}
+
+function renderCard(bed) {
+  const pct     = bed.pct_remaining ?? 0;
+  const cls     = pctClass(pct);
+  const online  = bed.online !== false;
+  const status  = online ? bed.status : 'OFFLINE';
+  const tagMap  = { OK:'tag-ok', LOW:'tag-warn', CRITICAL:'tag-danger blink', OFFLINE:'tag-neutral' };
+  const tagCls  = tagMap[status]||'tag-neutral';
+  const ls      = bed.last_seen ? new Date(bed.last_seen).toLocaleTimeString('en-IN',{hour12:false}) : '—';
+  const alert   = bed.active_alert;
+  const hasAlert = alert && !alert.resolved;
+  const settings = bed.bed_settings || {};
+  const isCustom = settings.use_custom;
+
+  // Nurse chip
+  let nurseChip = '';
+  if (bed.assigned_nurse) {
+    const ns = bed.assigned_nurse_status || 'available';
+    const initials = bed.assigned_nurse.split(' ').map(w=>w[0]).join('').substring(0,2);
+    nurseChip = `
+      <div class="card-nurse-row">
+        <div class="nurse-avatar">${initials}</div>
+        <div class="nurse-info"><div class="nurse-name">👩‍⚕️ ${bed.assigned_nurse}</div></div>
+        <div class="nurse-status-dot ${ns}" title="${ns}"></div>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px">${ns}</span>
+      </div>`;
+  } else {
+    nurseChip = `<div class="card-nurse-row" style="color:var(--text-dim);font-size:12px;font-family:var(--font-mono)">⊘ No nurse assigned</div>`;
+  }
+
+  return `
+    <div class="bed-card status-${status} ${online?'':'offline'}" id="card-${bed.bed_id}">
+      ${hasAlert ? `<div class="alert-banner show">🚨 ALERT ACTIVE — Bag not yet changed · ${pct.toFixed(1)}%</div>` : ''}
+      <div class="card-top">
+        <div>
+          <div class="card-bed-id">${bed.bed_id} ${isCustom ? '<span style="font-size:10px;font-family:var(--font-mono);color:var(--accent2);font-weight:400">custom</span>':''}</div>
+          <div class="card-ward">${bed.ward}</div>
+        </div>
+        <span class="tag ${tagCls}">${status}</span>
+      </div>
+
+      <div class="drip-pct-num ${cls}">${pct.toFixed(1)}%</div>
+      <div class="progress-track"><div class="progress-fill ${cls}" style="width:${Math.min(pct,100)}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--text-dim);margin-top:4px;">
+        <span>Fluid remaining</span>
+        <span>${(bed.weight_grams||0).toFixed(0)}g / ${settings.full_bag_weight_g||500}g</span>
+      </div>
+
+      ${nurseChip}
+
+      <div class="sparkline-area">
+        <div class="sparkline-lbl">Trend (last 30 readings)</div>
+        <svg class="sparkline-svg" id="spark-${bed.bed_id}"></svg>
+      </div>
+
+      <div class="card-footer">
+        <div class="card-weight">Updated ${ls}</div>
+        <div class="card-actions">
+          ${isAdmin ? `<div class="icon-btn" onclick="openBedSettings('${bed.bed_id}')" title="Bed settings">⚙️</div>` : ''}
+          ${hasAlert ? `<button class="confirm-change-btn visible" onclick="openConfirm('${bed.bed_id}')">✓ Bag Changed</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function drawSparkline(el, hist, status) {
+  if (!hist||hist.length<2) return;
+  const w=el.clientWidth||250, h=30;
+  const vals=hist.map(h=>h.pct||0);
+  const pts=vals.map((v,i)=>{const x=(i/(vals.length-1))*w;const y=h-(v/100)*h;return`${x},${y}`;}).join(' ');
+  const col=status==='CRITICAL'?'var(--danger)':status==='LOW'?'var(--warn)':'var(--ok)';
+  el.innerHTML=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
+}
+
+// ── BED SETTINGS MODAL ────────────────────────────────────────────
+let bsmBedId = null;
+let bsmCustom = false;
+
+function openBedSettings(bedId) {
+  bsmBedId = bedId;
+  const bed = allBeds.find(b => b.bed_id === bedId) || {};
+  const s   = bed.bed_settings || {};
+  document.getElementById('bsm-bed-id').textContent = bedId;
+  document.getElementById('bsm-weight').value = s.full_bag_weight_g || 500;
+  document.getElementById('bsm-tlow').value   = s.threshold_low  || 10;
+  document.getElementById('bsm-tcrit').value  = s.threshold_crit || 5;
+  bsmCustom = !!s.use_custom;
+  const toggle = document.getElementById('bsm-toggle');
+  toggle.classList.toggle('on', bsmCustom);
+  document.getElementById('bsm-fields').style.opacity = bsmCustom ? '1' : '0.4';
+  document.getElementById('bsm-fields').style.pointerEvents = bsmCustom ? 'auto' : 'none';
+  document.getElementById('bed-settings-modal').classList.add('open');
+  hideMsg('bsm-msg');
+}
+
+function toggleBedCustom() {
+  bsmCustom = !bsmCustom;
+  document.getElementById('bsm-toggle').classList.toggle('on', bsmCustom);
+  document.getElementById('bsm-fields').style.opacity = bsmCustom ? '1' : '0.4';
+  document.getElementById('bsm-fields').style.pointerEvents = bsmCustom ? 'auto' : 'none';
+}
+
+function closeBedSettings() { document.getElementById('bed-settings-modal').classList.remove('open'); }
+
+async function saveBedSettings() {
+  const btn   = document.getElementById('bsm-save-btn');
+  const fw    = parseInt(document.getElementById('bsm-weight').value);
+  const tl    = parseInt(document.getElementById('bsm-tlow').value);
+  const tc    = parseInt(document.getElementById('bsm-tcrit').value);
+  if (bsmCustom && (isNaN(fw)||fw<50))  { showMsg('bsm-msg','error','Valid bag weight required.'); return; }
+  if (bsmCustom && (isNaN(tl)||tl<1))   { showMsg('bsm-msg','error','Valid LOW threshold required.'); return; }
+  if (bsmCustom && tc >= tl)             { showMsg('bsm-msg','error','Critical must be less than Low threshold.'); return; }
+  setLoading(btn, true);
+  try {
+    await fetch(`/api/beds/${bsmBedId}/settings`, {
+      method:'POST', headers: DS.headers(),
+      body: JSON.stringify({ full_bag_weight_g:fw, threshold_low:tl, threshold_crit:tc, use_custom:bsmCustom })
+    });
+  } catch {}
+  // Update local demo data
+  const bed = allBeds.find(b=>b.bed_id===bsmBedId);
+  if (bed) { bed.bed_settings = { full_bag_weight_g:fw, threshold_low:tl, threshold_crit:tc, use_custom:bsmCustom }; }
+  await new Promise(r=>setTimeout(r,500));
+  setLoading(btn, false);
+  closeBedSettings();
+  showToast('ok','Settings saved',`${bsmBedId} thresholds updated.`);
+  renderBeds(allBeds);
+}
+
+// ── CONFIRM BAG CHANGE MODAL ──────────────────────────────────────
+let confirmBedId = null;
+
+function openConfirm(bedId) {
+  confirmBedId = bedId;
+  document.getElementById('confirm-bed-id').textContent = bedId;
+  document.getElementById('confirm-pin').value = '';
+  document.getElementById('confirm-modal').classList.add('open');
+  hideMsg('confirm-msg');
+  setTimeout(() => document.getElementById('confirm-pin').focus(), 100);
+}
+
+function closeConfirm() { document.getElementById('confirm-modal').classList.remove('open'); }
+
+async function submitConfirm() {
+  const pin = document.getElementById('confirm-pin').value.trim();
+  const btn = document.getElementById('confirm-btn');
+  if (pin.length < 4) { showMsg('confirm-msg','error','Enter your 5-digit PIN.'); return; }
+  setLoading(btn, true);
+  try {
+    const res  = await fetch(`/api/beds/${confirmBedId}/confirm_change`, {
+      method:'POST', headers: DS.headers(),
+      body: JSON.stringify({ pin })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      // Clear demo alert
+      const bed = allBeds.find(b=>b.bed_id===confirmBedId);
+      if (bed && bed.active_alert) bed.active_alert.resolved = true;
+      showToast('ok','Bag change confirmed',`${confirmBedId} — alert cleared by ${data.resolved_by||'you'}.`);
+      closeConfirm(); renderBeds(allBeds); return;
+    }
+    showMsg('confirm-msg','error', data.error || 'Invalid PIN.');
+  } catch {
+    // Demo: match any PIN in demo nurses
+    const demoPINS = { '11111':'Priya Sharma', '22222':'Anita Desai', '33333':'Kavya Nair', '44444':'Sunita Rao' };
+    if (demoPINS[pin]) {
+      const bed = allBeds.find(b=>b.bed_id===confirmBedId);
+      if (bed && bed.active_alert) bed.active_alert.resolved = true;
+      showToast('ok','Bag change confirmed',`${confirmBedId} — cleared by ${demoPINS[pin]}.`);
+      closeConfirm(); renderBeds(allBeds); setLoading(btn,false); return;
+    }
+    showMsg('confirm-msg','error','Invalid PIN. Try: 11111, 22222, 33333');
+  }
+  setLoading(btn, false);
+}
+
+// Close modals on backdrop click
+['bed-settings-modal','confirm-modal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', e => { if(e.target===document.getElementById(id)) { closeBedSettings(); closeConfirm(); }});
+});
+
+// PIN: allow only digits
+document.getElementById('confirm-pin').addEventListener('input', function() {
+  this.value = this.value.replace(/\D/g,'').slice(0,5);
+});
+document.getElementById('confirm-pin').addEventListener('keydown', e => { if(e.key==='Enter') submitConfirm(); });
+
+// ── START ────────────────────────────────────────────────────────
+fetchData();
+setInterval(fetchData, 3000);
+</script>
+</body>
+</html>

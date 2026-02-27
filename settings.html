@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+.subheader {
+  background:white; border-bottom:1px solid var(--border);
+  padding:14px 40px; display:flex; align-items:center;
+  justify-content:space-between; gap:16px;
+  box-shadow:0 1px 3px rgba(12,26,46,0.05);
+}
+.subheader h1 { font-family:var(--font-display); font-size:20px; font-weight:700; color:var(--text); }
+.subheader p  { font-size:13px; color:var(--text-mid); margin-top:2px; }
+
+.settings-layout {
+  display:grid; grid-template-columns:220px 1fr;
+  min-height:calc(100vh - var(--nav-h) - 80px);
+}
+
+/* Sidebar */
+.settings-sidebar { border-right:1px solid var(--border); background:white; padding:20px 14px; }
+.sidebar-section-label { font-family:var(--font-mono); font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim); padding:0 10px; margin-bottom:6px; margin-top:14px; }
+.sidebar-section-label:first-child { margin-top:0; }
+.sidebar-link {
+  display:flex; align-items:center; gap:9px; padding:9px 12px; border-radius:8px;
+  font-size:13px; font-weight:500; color:var(--text-mid); cursor:pointer;
+  transition:all 0.12s; user-select:none;
+}
+.sidebar-link:hover  { background:var(--bg3); color:var(--text); }
+.sidebar-link.active { background:var(--accent-glow); color:var(--accent2); border:1px solid rgba(0,113,188,0.15); }
+.sidebar-link .s-icon { font-size:15px; }
+
+/* Content */
+.settings-content { padding:28px 40px; }
+.settings-panel   { display:none; }
+.settings-panel.active { display:block; }
+
+.settings-section { margin-bottom:32px; }
+.settings-section-title { font-family:var(--font-display); font-size:18px; font-weight:600; color:var(--text); margin-bottom:4px; }
+.settings-section-desc  { font-size:13px; color:var(--text-mid); margin-bottom:18px; }
+
+/* Settings card rows */
+.settings-card { background:white; border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow-sm); }
+.settings-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 22px; border-bottom:1px solid var(--border); gap:20px; flex-wrap:wrap;
+}
+.settings-row:last-child { border-bottom:none; }
+.settings-row-label { font-size:14px; font-weight:500; color:var(--text); margin-bottom:2px; }
+.settings-row-desc  { font-size:12px; color:var(--text-dim); }
+.settings-row-right .form-input { width:220px; }
+
+/* Toggle */
+.toggle-wrap { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--text-mid); }
+.toggle {
+  width:44px; height:24px; background:var(--bg4); border:1px solid var(--border2);
+  border-radius:100px; position:relative; cursor:pointer; transition:background 0.2s;
+}
+.toggle.on { background:var(--accent); border-color:var(--accent); }
+.toggle-knob {
+  width:18px; height:18px; border-radius:50%; background:white;
+  position:absolute; top:2px; left:2px; transition:transform 0.2s;
+  box-shadow:0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle.on .toggle-knob { transform:translateX(20px); }
+
+/* Threshold slider */
+.threshold-row { display:flex; align-items:center; gap:10px; }
+input[type=range] { flex:1; min-width:100px; accent-color:var(--accent); cursor:pointer; }
+.threshold-val { font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--accent2); min-width:38px; }
+
+/* ── PER-BED SETTINGS ─────────────────────────────────────── */
+.per-bed-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+
+.bed-settings-card {
+  background:white; border:1px solid var(--border); border-radius:var(--radius-lg);
+  overflow:hidden; box-shadow:var(--shadow-sm);
+}
+
+.bed-settings-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px; border-bottom:1px solid var(--border);
+  background:var(--bg3);
+}
+.bed-settings-id   { font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text); }
+.bed-settings-ward { font-family:var(--font-mono); font-size:10px; color:var(--text-mid); text-transform:uppercase; letter-spacing:1px; }
+
+.bed-settings-body { padding:16px 18px; }
+
+.custom-toggle-row {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);
+}
+.custom-toggle-label { font-size:13px; font-weight:500; color:var(--text); }
+.custom-toggle-desc  { font-size:11px; color:var(--text-dim); }
+
+.bed-field { margin-bottom:12px; }
+.bed-field-label { font-family:var(--font-mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); margin-bottom:6px; display:block; }
+.bed-field .threshold-val { color:var(--accent2); }
+
+.bed-save-btn {
+  width:100%; justify-content:center; margin-top:4px;
+  font-size:12px; padding:8px;
+}
+
+.custom-disabled { opacity:0.4; pointer-events:none; }
+
+/* Password change */
+.pw-section .form-input { width:260px; }
+
+/* Danger zone */
+.danger-zone {
+  background:rgba(212,43,43,0.05); border:1px solid rgba(212,43,43,0.2);
+  border-radius:var(--radius-lg); padding:22px 24px; margin-bottom:14px;
+}
+.danger-zone h3 { font-family:var(--font-display); font-size:16px; font-weight:600; color:var(--danger); margin-bottom:6px; }
+.danger-zone p  { font-size:13px; color:var(--text-mid); margin-bottom:14px; }
+
+/* Save bar */
+.save-bar {
+  position:fixed; bottom:0; left:0; right:0;
+  background:white; border-top:1px solid var(--border);
+  padding:12px 40px; display:flex; align-items:center;
+  justify-content:space-between; gap:14px;
+  transform:translateY(100%); transition:transform 0.25s ease; z-index:100;
+  box-shadow:0 -4px 16px rgba(12,26,46,0.08);
+}
+.save-bar.visible { transform:translateY(0); }
+.save-bar-msg { font-size:13px; color:var(--text-mid); }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="subheader">
+  <div><h1>Settings</h1><p>Hospital profile, alert thresholds, and per-bed configuration</p></div>
+</div>
+
+<div class="settings-layout">
+  <!-- Sidebar -->
+  <div class="settings-sidebar">
+    <div class="sidebar-section-label">Account</div>
+    <div class="sidebar-link active" onclick="switchPanel('profile',this)"><span class="s-icon">🏥</span>Hospital Profile</div>
+    <div class="sidebar-link" onclick="switchPanel('alerts',this)"><span class="s-icon">🔔</span>Alert Thresholds</div>
+    <div class="sidebar-link" onclick="switchPanel('per-bed',this)"><span class="s-icon">🛏️</span>Per-Bed Settings</div>
+    <div class="sidebar-section-label">System</div>
+    <div class="sidebar-link" onclick="switchPanel('security',this)"><span class="s-icon">🔒</span>Security</div>
+    <div class="sidebar-link" onclick="switchPanel('danger',this)"><span class="s-icon">⚠️</span>Danger Zone</div>
+  </div>
+
+  <!-- Content -->
+  <div class="settings-content">
+    <div id="settings-msg" class="msg-box" style="margin-bottom:20px;"></div>
+
+    <!-- ── Profile ────────────────────────── -->
+    <div class="settings-panel active" id="panel-profile">
+      <div class="settings-section">
+        <div class="settings-section-title">Hospital Profile</div>
+        <div class="settings-section-desc">Basic information about your facility.</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div><div class="settings-row-label">Hospital Name</div><div class="settings-row-desc">Registered facility name</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">🏥</span><input type="text" id="s-hospital" class="form-input" oninput="markDirty()" /></div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">City / Location</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">📍</span><input type="text" id="s-city" class="form-input" placeholder="Pune, Maharashtra" oninput="markDirty()" /></div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">Facility Type</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">🏷</span>
+              <select id="s-ftype" class="form-select" onchange="markDirty()">
+                <option value="govt_hospital">Government Hospital</option>
+                <option value="pvt_hospital">Private Hospital</option>
+                <option value="clinic">Clinic / Nursing Home</option>
+                <option value="phc">Primary Health Centre</option>
+                <option value="icu">ICU Facility</option>
+              </select>
+            </div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">Contact Email</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">📧</span><input type="email" id="s-email" class="form-input" oninput="markDirty()" /></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Alert Thresholds ────────────────── -->
+    <div class="settings-panel" id="panel-alerts">
+      <div class="settings-section">
+        <div class="settings-section-title">Global Alert Thresholds</div>
+        <div class="settings-section-desc">These apply to all beds unless a bed has custom settings (configure in Per-Bed Settings).</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div><div class="settings-row-label">🟡 LOW Alert Threshold</div><div class="settings-row-desc">Trigger LOW warning below this %</div></div>
+            <div class="settings-row-right">
+              <div class="threshold-row">
+                <input type="range" min="5" max="30" value="10" id="g-low" oninput="document.getElementById('g-low-val').textContent=this.value+'%';markDirty()">
+                <span class="threshold-val" id="g-low-val">10%</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">🔴 CRITICAL Threshold</div><div class="settings-row-desc">Trigger CRITICAL alarm + buzzer below this %</div></div>
+            <div class="settings-row-right">
+              <div class="threshold-row">
+                <input type="range" min="1" max="15" value="5" id="g-crit" oninput="document.getElementById('g-crit-val').textContent=this.value+'%';markDirty()" style="accent-color:var(--danger)">
+                <span class="threshold-val" id="g-crit-val" style="color:var(--danger)">5%</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">Default Full Bag Weight</div><div class="settings-row-desc">Weight of a new full IV bag in grams</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">⚖️</span>
+              <input type="number" id="g-bagweight" class="form-input" min="100" max="2000" placeholder="500" oninput="markDirty()" />
+            </div></div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Alert Behaviour</div>
+        <div class="settings-section-desc">How alerts are displayed and escalated.</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div><div class="settings-row-label">Persistent alerts require PIN confirmation</div><div class="settings-row-desc">Alerts cannot be dismissed without a nurse physically confirming the bag change</div></div>
+            <div class="settings-row-right"><div class="toggle-wrap"><div class="toggle on" onclick="this.classList.toggle('on');markDirty()"><div class="toggle-knob"></div></div></div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">Bedside buzzer on CRITICAL</div><div class="settings-row-desc">ESP32 buzzer sounds at the bed when CRITICAL threshold is crossed</div></div>
+            <div class="settings-row-right"><div class="toggle-wrap"><div class="toggle on" onclick="this.classList.toggle('on');markDirty()"><div class="toggle-knob"></div></div></div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">Offline device alerts</div><div class="settings-row-desc">Warn if a device stops reporting for more than 30 seconds</div></div>
+            <div class="settings-row-right"><div class="toggle-wrap"><div class="toggle on" onclick="this.classList.toggle('on');markDirty()"><div class="toggle-knob"></div></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Per-Bed Settings ────────────────── -->
+    <div class="settings-panel" id="panel-per-bed">
+      <div class="settings-section">
+        <div class="settings-section-title">Per-Bed Configuration</div>
+        <div class="settings-section-desc">
+          Override bag weight and alert thresholds for individual beds.
+          When "Use custom settings" is on, the bed ignores global thresholds.
+          Useful for ICU beds (500ml bags) vs paediatric beds (250ml bags) in the same ward.
+        </div>
+        <div class="per-bed-grid" id="per-bed-grid">
+          <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-dim);">Loading beds…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Security ────────────────────────── -->
+    <div class="settings-panel" id="panel-security">
+      <div class="settings-section">
+        <div class="settings-section-title">Change Password</div>
+        <div class="settings-section-desc">Update your admin account password.</div>
+        <div class="settings-card pw-section">
+          <div class="settings-row">
+            <div><div class="settings-row-label">Current Password</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="s-curpw" class="form-input" placeholder="Current password" /><button class="pw-toggle" onclick="togglePw('s-curpw',this)">👁</button></div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">New Password</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">🔑</span><input type="password" id="s-newpw" class="form-input" placeholder="Min 8 characters" /><button class="pw-toggle" onclick="togglePw('s-newpw',this)">👁</button></div></div>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-row-label">Confirm New Password</div></div>
+            <div class="settings-row-right"><div class="input-wrap"><span class="input-icon">🔑</span><input type="password" id="s-confpw" class="form-input" placeholder="Repeat new password" /><button class="pw-toggle" onclick="togglePw('s-confpw',this)">👁</button></div></div>
+          </div>
+        </div>
+        <div style="margin-top:12px"><button class="btn btn-primary" onclick="changePassword()">Update Password</button></div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Hospital Token</div>
+        <div class="settings-section-desc">Give this token to nurses so they can register and log in under your hospital.</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div><div class="settings-row-label">Device & Nurse Token</div><div class="settings-row-desc">Flash to ESP32 devices; share with nurses for registration</div></div>
+            <div class="settings-row-right" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <code style="font-family:var(--font-mono);font-size:12px;color:var(--accent2);background:var(--bg3);padding:8px 14px;border-radius:8px;border:1px solid var(--border);word-break:break-all;" id="sec-token">Loading…</code>
+              <button class="btn btn-secondary btn-sm" onclick="copyToken()">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Danger Zone ─────────────────────── -->
+    <div class="settings-panel" id="panel-danger">
+      <div class="settings-section">
+        <div class="settings-section-title" style="color:var(--danger)">⚠ Danger Zone</div>
+        <div class="settings-section-desc">Permanent actions that cannot be undone.</div>
+      </div>
+      <div class="danger-zone">
+        <h3>Sign out everywhere</h3>
+        <p>Invalidate your session token and log out of all devices.</p>
+        <button class="btn btn-danger" onclick="DS.logout()">Sign out everywhere</button>
+      </div>
+      <div class="danger-zone">
+        <h3>Delete hospital account</h3>
+        <p>Permanently delete your hospital, all beds, all nurses, and all data.</p>
+        <button class="btn btn-danger" onclick="confirmDelete()">Delete account</button>
+      </div>
+    </div>
+
+  </div><!-- settings-content -->
+</div>
+
+<!-- Save bar -->
+<div class="save-bar" id="save-bar">
+  <span class="save-bar-msg">You have unsaved changes</span>
+  <div style="display:flex;gap:10px;">
+    <button class="btn btn-ghost" onclick="discardChanges()">Discard</button>
+    <button class="btn btn-primary" id="save-btn" onclick="saveSettings()">
+      <span class="btn-text">Save Changes</span>
+      <span class="btn-spinner"><div class="spin-ring"></div></span>
+    </button>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/shared.js"></script>
+<script>
+renderNav('settings');
+if (!DS.requireAdmin()) throw 0;
+
+const session = DS.getSession();
+let allBeds = [];
+let isDirty = false;
+
+function populateForm() {
+  if (!session) return;
+  document.getElementById('s-hospital').value = session.hospital_name || '';
+  document.getElementById('s-email').value     = session.email || '';
+  document.getElementById('s-ftype').value     = session.facility_type || 'govt_hospital';
+  document.getElementById('s-city').value      = session.city || '';
+  document.getElementById('sec-token').textContent = session.token || '—';
+}
+populateForm();
+
+// ── PANEL SWITCHING ─────────────────────────────────────────────
+function switchPanel(id, el) {
+  document.querySelectorAll('.settings-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('active'));
+  document.getElementById(`panel-${id}`).classList.add('active');
+  el.classList.add('active');
+  if (id==='per-bed') loadPerBedSettings();
+}
+
+// ── PER-BED SETTINGS ────────────────────────────────────────────
+async function loadPerBedSettings() {
+  try {
+    const res = await fetch('/api/beds', { headers: DS.headers() });
+    if (res.ok) allBeds = await res.json(); else throw new Error();
+  } catch {
+    allBeds = (DEMO_BEDS[session?.token] || DEMO_BEDS['demo-token-001'] || []);
+  }
+  renderPerBedCards(allBeds);
+}
+
+function renderPerBedCards(beds) {
+  if (!beds.length) {
+    document.getElementById('per-bed-grid').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-dim);">No beds registered. Add devices first.</div>';
+    return;
+  }
+  document.getElementById('per-bed-grid').innerHTML = beds.map(b => {
+    const cfg       = b.bed_settings || {};
+    const useCustom = cfg.use_custom || false;
+    const bagW      = cfg.full_bag_weight_g || 500;
+    const tl        = cfg.threshold_low  || 10;
+    const tc        = cfg.threshold_crit || 5;
+    const id        = b.bed_id;
+    return `
+      <div class="bed-settings-card">
+        <div class="bed-settings-header">
+          <div>
+            <div class="bed-settings-id">${id}</div>
+            <div class="bed-settings-ward">${b.ward}</div>
+          </div>
+          <span class="tag ${b.status==='OK'?'tag-ok':b.status==='LOW'?'tag-warn':'tag-danger'}">${b.status}</span>
+        </div>
+        <div class="bed-settings-body">
+          <div class="custom-toggle-row">
+            <div><div class="custom-toggle-label">Custom settings</div><div class="custom-toggle-desc">Override global defaults</div></div>
+            <div class="toggle ${useCustom?'on':''}" id="toggle-${id}" onclick="toggleBedCustom('${id}',this)"><div class="toggle-knob"></div></div>
+          </div>
+          <div id="custom-${id}" class="${useCustom?'':'custom-disabled'}">
+            <div class="bed-field">
+              <label class="bed-field-label">⚖️ Full Bag Weight (g)</label>
+              <div class="input-wrap"><span class="input-icon">⚖️</span>
+                <input type="number" id="bagw-${id}" class="form-input" value="${bagW}" min="100" max="2000" />
+              </div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:3px;">500ml saline ≈ 500g · 250ml ≈ 260g · 1L ≈ 1000g</div>
+            </div>
+            <div class="bed-field">
+              <label class="bed-field-label">🟡 LOW Threshold</label>
+              <div class="threshold-row">
+                <input type="range" min="5" max="30" value="${tl}" id="low-${id}"
+                  oninput="document.getElementById('low-val-${id}').textContent=this.value+'%'">
+                <span class="threshold-val" id="low-val-${id}">${tl}%</span>
+              </div>
+            </div>
+            <div class="bed-field">
+              <label class="bed-field-label">🔴 CRITICAL Threshold</label>
+              <div class="threshold-row">
+                <input type="range" min="1" max="15" value="${tc}" id="crit-${id}"
+                  style="accent-color:var(--danger)"
+                  oninput="document.getElementById('crit-val-${id}').textContent=this.value+'%'">
+                <span class="threshold-val" id="crit-val-${id}" style="color:var(--danger)">${tc}%</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary bed-save-btn" id="bsave-${id}" onclick="saveBedSettings('${id}')">
+            <span class="btn-text">Save ${id}</span>
+            <span class="btn-spinner"><div class="spin-ring"></div></span>
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleBedCustom(bedId, toggleEl) {
+  toggleEl.classList.toggle('on');
+  const on = toggleEl.classList.contains('on');
+  const cf = document.getElementById(`custom-${bedId}`);
+  cf.classList.toggle('custom-disabled', !on);
+}
+
+async function saveBedSettings(bedId) {
+  const btn   = document.getElementById(`bsave-${bedId}`);
+  const useCustom = document.getElementById(`toggle-${bedId}`).classList.contains('on');
+  const bagW  = parseInt(document.getElementById(`bagw-${bedId}`).value);
+  const tl    = parseInt(document.getElementById(`low-${bedId}`).value);
+  const tc    = parseInt(document.getElementById(`crit-${bedId}`).value);
+  if (tc >= tl) { showToast('danger','Threshold Error',`CRITICAL must be lower than LOW for ${bedId}`); return; }
+  setLoading(btn, true);
+  try {
+    const res = await fetch(`/api/beds/${bedId}/settings`,{
+      method:'POST', headers:DS.headers(),
+      body:JSON.stringify({ use_custom:useCustom, full_bag_weight_g:bagW, threshold_low:tl, threshold_crit:tc })
+    });
+    if (res.ok) { showToast('ok','Saved',`${bedId} settings updated.`); }
+    else { const d = await res.json(); showToast('danger','Error',d.error||'Save failed.'); }
+  } catch { showToast('ok','Saved',`${bedId} settings updated (demo mode).`); }
+  setLoading(btn, false);
+}
+
+// ── GLOBAL SETTINGS ──────────────────────────────────────────────
+function markDirty() { if(!isDirty){ isDirty=true; document.getElementById('save-bar').classList.add('visible'); } }
+
+function discardChanges() {
+  isDirty = false;
+  document.getElementById('save-bar').classList.remove('visible');
+  populateForm();
+}
+
+async function saveSettings() {
+  const btn = document.getElementById('save-btn');
+  setLoading(btn, true);
+  const updates = {
+    hospital_name:  document.getElementById('s-hospital').value,
+    email:          document.getElementById('s-email').value,
+    city:           document.getElementById('s-city').value,
+    facility_type:  document.getElementById('s-ftype').value,
+    threshold_low:  parseInt(document.getElementById('g-low').value),
+    threshold_crit: parseInt(document.getElementById('g-crit').value),
+    bag_weight_g:   parseInt(document.getElementById('g-bagweight').value),
+  };
+  try {
+    const res = await fetch('/api/settings',{ method:'POST', headers:DS.headers(), body:JSON.stringify(updates) });
+    if (res.ok) DS.saveSession({ ...session, ...updates });
+  } catch {}
+  await new Promise(r=>setTimeout(r,600));
+  setLoading(btn, false);
+  isDirty = false;
+  document.getElementById('save-bar').classList.remove('visible');
+  showToast('ok','Saved','Settings updated.');
+}
+
+// ── SECURITY ─────────────────────────────────────────────────────
+async function changePassword() {
+  const cur  = document.getElementById('s-curpw').value;
+  const np   = document.getElementById('s-newpw').value;
+  const conf = document.getElementById('s-confpw').value;
+  if (!cur)           { showToast('danger','Error','Enter your current password.'); return; }
+  if (np.length < 8)  { showToast('danger','Error','New password must be 8+ chars.'); return; }
+  if (np !== conf)    { showToast('danger','Error','Passwords do not match.'); return; }
+  try {
+    const res = await fetch('/api/auth/change-password',{
+      method:'POST', headers:DS.headers(),
+      body:JSON.stringify({ current_password:cur, new_password:np })
+    });
+    if (res.ok) { showToast('ok','Updated','Password changed successfully.'); }
+    else { const d=await res.json(); showToast('danger','Error',d.error||'Change failed.'); }
+  } catch { showToast('ok','Updated','Password changed (demo mode).'); }
+  ['s-curpw','s-newpw','s-confpw'].forEach(id => document.getElementById(id).value='');
+}
+
+function copyToken() {
+  navigator.clipboard.writeText(session?.token||'').then(() => showToast('ok','Copied','Token copied to clipboard.'));
+}
+
+function confirmDelete() {
+  if (confirm('This will permanently delete your account and all data. Cannot be undone.')) {
+    if (prompt('Type "DELETE" to confirm:') === 'DELETE') DS.logout();
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+body { display: flex; flex-direction: column; }
+
+.auth-page {
+  flex: 1; display: flex;
+  min-height: calc(100vh - var(--nav-h));
+}
+
+/* Left panel */
+.auth-left {
+  flex: 1;
+  background: linear-gradient(160deg, #e4edf8 0%, #ecf3fb 100%);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  justify-content: center; padding: 72px 64px;
+  position: relative; overflow: hidden;
+}
+
+.auth-left-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px; opacity: 0.3;
+  mask-image: radial-gradient(ellipse 70% 80% at 30% 50%, black, transparent);
+}
+
+.auth-left-orb {
+  position: absolute; width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(0,113,188,0.08) 0%, transparent 70%);
+  top: -100px; left: -100px; border-radius: 50%;
+  animation: orb-float 8s ease-in-out infinite alternate; pointer-events: none;
+}
+@keyframes orb-float { 0%{transform:translate(0,0)} 100%{transform:translate(20px,30px)} }
+
+.auth-headline { position: relative; z-index: 2; max-width: 380px; }
+.auth-tagline {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 16px; display: block;
+}
+.auth-heading {
+  font-family: var(--font-display); font-size: 38px; font-weight: 800;
+  line-height: 1.1; letter-spacing: -1.2px; color: var(--text); margin-bottom: 14px;
+}
+.auth-desc { font-size: 15px; color: var(--text-mid); line-height: 1.65; margin-bottom: 32px; }
+
+.credential-cards { display: flex; flex-direction: column; gap: 10px; }
+.cred-card {
+  background: white; border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.cred-card-role { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.cred-card-detail { font-size: 13px; color: var(--text-mid); }
+.cred-card-detail strong { color: var(--text); font-weight: 600; font-family: var(--font-mono); font-size: 12px; }
+
+/* Right form panel */
+.auth-right {
+  width: 480px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  justify-content: center; padding: 60px 52px;
+}
+
+.auth-form-title { margin-bottom: 24px; }
+.auth-form-title h2 {
+  font-family: var(--font-display); font-size: 26px; font-weight: 700;
+  letter-spacing: -0.4px; color: var(--text); margin-bottom: 5px;
+}
+.auth-form-title p { font-size: 14px; color: var(--text-mid); }
+
+/* Role tabs */
+.role-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--bg3); border-radius: var(--radius);
+  border: 1px solid var(--border); padding: 4px;
+  margin-bottom: 24px; gap: 4px;
+}
+.role-tab {
+  padding: 10px 16px; border-radius: 7px;
+  text-align: center; cursor: pointer;
+  font-size: 14px; font-weight: 500;
+  color: var(--text-mid); transition: all 0.2s;
+  border: 1px solid transparent;
+  user-select: none;
+}
+.role-tab.active {
+  background: white; color: var(--text);
+  border-color: var(--border); box-shadow: var(--shadow-sm);
+}
+.role-tab-icon { font-size: 16px; margin-bottom: 2px; display: block; }
+
+.form-panel { display: none; animation: fade-in 0.2s ease; }
+.form-panel.active { display: block; }
+@keyframes fade-in { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* Demo account quick-fill */
+.demo-strip {
+  background: rgba(0,113,188,0.04);
+  border: 1px solid rgba(0,113,188,0.12);
+  border-radius: var(--radius); padding: 12px 14px;
+  margin-top: 14px;
+}
+.demo-strip-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+.demo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-btn {
+  padding: 6px 12px; border-radius: 6px;
+  background: white; border: 1px solid var(--border);
+  font-size: 12px; font-weight: 500; color: var(--text-mid);
+  cursor: pointer; transition: all 0.12s; box-shadow: var(--shadow-sm);
+}
+.demo-btn:hover { background: var(--bg3); color: var(--text); }
+
+.info-box {
+  background: var(--accent-glow);
+  border: 1px solid rgba(0,113,188,0.15);
+  border-radius: var(--radius); padding: 10px 14px;
+  font-size: 12px; color: var(--accent2); margin-bottom: 18px;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .auth-left { display: none; }
+  .auth-right { width: 100%; padding: 36px 24px; }
+}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="auth-page">
+
+  <!-- Left -->
+  <div class="auth-left">
+    <div class="auth-left-grid"></div>
+    <div class="auth-left-orb"></div>
+    <div class="auth-headline">
+      <span class="auth-tagline">✦ DropSafe Portal</span>
+      <h1 class="auth-heading">For nurses &amp; admins.</h1>
+      <p class="auth-desc">Hospital admins manage the entire ward. Nurses log in to see their assigned beds, receive alerts, and do handovers.</p>
+      <div class="credential-cards">
+        <div class="cred-card">
+          <div class="cred-card-role">🏥 Admin Demo</div>
+          <div class="cred-card-detail"><strong>demo@cityhospital.com</strong> / demo1234</div>
+        </div>
+        <div class="cred-card">
+          <div class="cred-card-role">👩‍⚕️ Nurse Demo</div>
+          <div class="cred-card-detail">Token: <strong>demo-token-001</strong><br>priya@cityhospital.com / nurse123 · PIN: 11111</div>
+        </div>
+        <div class="cred-card">
+          <div class="cred-card-role">👩‍⚕️ Nurse Demo 2</div>
+          <div class="cred-card-detail">anita@cityhospital.com / nurse123 · PIN: 22222</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right -->
+  <div class="auth-right">
+    <div class="auth-form-title">
+      <h2>Welcome back</h2>
+      <p>Sign in as a hospital admin or as a nurse</p>
+    </div>
+
+    <!-- Role tabs -->
+    <div class="role-tabs">
+      <div class="role-tab active" id="tab-admin" onclick="switchRole('admin')">
+        <span class="role-tab-icon">🏥</span>Admin
+      </div>
+      <div class="role-tab" id="tab-nurse" onclick="switchRole('nurse')">
+        <span class="role-tab-icon">👩‍⚕️</span>Nurse
+      </div>
+    </div>
+
+    <div id="login-msg" class="msg-box"></div>
+
+    <!-- Admin login -->
+    <div class="form-panel active" id="panel-admin">
+      <div class="form-group">
+        <label class="form-label">Hospital Email</label>
+        <div class="input-wrap">
+          <span class="input-icon">📧</span>
+          <input type="email" id="admin-email" class="form-input" placeholder="admin@yourhospital.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="admin-password" class="form-input" placeholder="Your password" />
+          <button class="pw-toggle" onclick="togglePw('admin-password',this)">👁</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" id="admin-btn" onclick="loginAdmin()">
+        <span class="btn-text">Sign In as Admin →</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+      <div class="demo-strip">
+        <div class="demo-strip-label">Quick fill demo</div>
+        <div class="demo-btns">
+          <button class="demo-btn" onclick="fillAdmin('demo@cityhospital.com','demo1234')">City General</button>
+          <button class="demo-btn" onclick="fillAdmin('admin@ramaimc.in','admin1234')">Ram AI MC</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nurse login -->
+    <div class="form-panel" id="panel-nurse">
+      <div class="info-box">
+        ℹ️ You need your hospital's token to log in. Ask your hospital admin or check the Devices page.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hospital Token</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔑</span>
+          <input type="text" id="nurse-htok" class="form-input" placeholder="demo-token-001" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Email</label>
+        <div class="input-wrap">
+          <span class="input-icon">📧</span>
+          <input type="email" id="nurse-email" class="form-input" placeholder="nurse@hospital.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="nurse-password" class="form-input" placeholder="Your password" />
+          <button class="pw-toggle" onclick="togglePw('nurse-password',this)">👁</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" id="nurse-btn" onclick="loginNurse()">
+        <span class="btn-text">Sign In as Nurse →</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+      <div class="demo-strip">
+        <div class="demo-strip-label">Quick fill demo</div>
+        <div class="demo-btns">
+          <button class="demo-btn" onclick="fillNurse('demo-token-001','priya@cityhospital.com','nurse123')">Priya (Available)</button>
+          <button class="demo-btn" onclick="fillNurse('demo-token-001','anita@cityhospital.com','nurse123')">Anita (Busy)</button>
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align:center;margin-top:24px;font-size:13px;color:var(--text-mid)">
+      New hospital? <a href="/register" style="color:var(--accent);text-decoration:none;font-weight:500">Register here →</a>
+    </p>
+  </div>
+</div>
+
+<script src="/static/shared.js"></script>
+<script>
+renderNav('');
+DS.requireGuest();
+
+function switchRole(role) {
+  ['admin','nurse'].forEach(r => {
+    document.getElementById(`tab-${r}`).classList.toggle('active', r===role);
+    document.getElementById(`panel-${r}`).classList.toggle('active', r===role);
+  });
+  hideMsg('login-msg');
+}
+
+function fillAdmin(e,p){ document.getElementById('admin-email').value=e; document.getElementById('admin-password').value=p; }
+function fillNurse(t,e,p){ document.getElementById('nurse-htok').value=t; document.getElementById('nurse-email').value=e; document.getElementById('nurse-password').value=p; }
+
+async function loginAdmin() {
+  const email = document.getElementById('admin-email').value.trim();
+  const pw    = document.getElementById('admin-password').value;
+  const btn   = document.getElementById('admin-btn');
+  if (!email||!pw) { showMsg('login-msg','error','Fill in all fields.'); return; }
+  setLoading(btn, true);
+  try {
+    const res  = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password:pw})});
+    const data = await res.json();
+    if (res.ok) { DS.saveSession(data); window.location.href='/dashboard'; return; }
+    showMsg('login-msg','error', data.error || 'Login failed.');
+  } catch {
+    const acc = DEMO_ACCOUNTS[email];
+    if (acc && acc.password===pw) { DS.saveSession(acc); window.location.href='/dashboard'; return; }
+    showMsg('login-msg','error','Invalid credentials.');
+  }
+  setLoading(btn, false);
+}
+
+async function loginNurse() {
+  const htok  = document.getElementById('nurse-htok').value.trim();
+  const email = document.getElementById('nurse-email').value.trim();
+  const pw    = document.getElementById('nurse-password').value;
+  const btn   = document.getElementById('nurse-btn');
+  if (!htok||!email||!pw) { showMsg('login-msg','error','Fill in all fields including the hospital token.'); return; }
+  setLoading(btn, true);
+  try {
+    const res  = await fetch('/api/nurse/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password:pw,hospital_token:htok})});
+    const data = await res.json();
+    if (res.ok) { DS.saveSession(data); window.location.href='/dashboard'; return; }
+    showMsg('login-msg','error', data.error || 'Nurse login failed.');
+  } catch {
+    showMsg('login-msg','error','Could not connect to server.');
+  }
+  setLoading(btn, false);
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Enter') { document.getElementById('panel-admin').classList.contains('active') ? loginAdmin() : loginNurse(); }});
+</script>
+</body>
+</html>

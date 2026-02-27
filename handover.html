@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handover — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+.subheader { background: white; border-bottom: 1px solid var(--border); padding: 14px 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(12,26,46,0.05); }
+.subheader h1 { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); }
+.subheader p  { font-size: 13px; color: var(--text-mid); margin-top: 2px; }
+
+.content { padding: 32px 40px; max-width: 900px; margin: 0 auto; }
+
+/* Two-panel layout */
+.handover-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* Section cards */
+.section-card {
+  background: white; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 28px;
+  box-shadow: var(--shadow-sm);
+}
+.section-card-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text); margin-bottom: 6px;
+}
+.section-card-desc { font-size: 13px; color: var(--text-mid); margin-bottom: 22px; }
+
+/* Who am I panel */
+.identity-box {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  margin-bottom: 20px;
+}
+.identity-name { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.identity-sub  { font-size: 12px; color: var(--text-mid); margin-bottom: 8px; }
+.identity-pin-row { display: flex; align-items: center; gap: 10px; }
+.identity-pin-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); }
+.identity-pin-val   { font-family: var(--font-mono); font-size: 22px; font-weight: 700; letter-spacing: 6px; color: var(--accent); }
+
+/* Beds checkboxes */
+.beds-checkboxes { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.bed-checkbox-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 14px;
+  cursor: pointer; transition: all 0.12s;
+}
+.bed-checkbox-row:hover { background: var(--bg4); border-color: var(--border2); }
+.bed-checkbox-row.checked { background: var(--accent-glow); border-color: rgba(0,113,188,0.25); }
+.bed-checkbox { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all 0.12s; flex-shrink: 0; }
+.bed-checkbox-row.checked .bed-checkbox { background: var(--accent); border-color: var(--accent); color: white; }
+.bed-label { flex: 1; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); }
+.bed-ward  { font-size: 11px; color: var(--text-dim); }
+.bed-status-chip { font-family: var(--font-mono); font-size: 10px; }
+
+/* PIN entry */
+.big-pin-input {
+  width: 100%; text-align: center;
+  font-family: var(--font-mono); font-size: 32px; font-weight: 700;
+  letter-spacing: 10px; padding: 18px 14px;
+  background: var(--bg3); border: 2px solid var(--border);
+  border-radius: var(--radius); color: var(--text); outline: none;
+  transition: border-color 0.2s; margin-bottom: 12px;
+}
+.big-pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,113,188,0.1); }
+.big-pin-input::placeholder { font-size: 18px; letter-spacing: 4px; color: var(--text-dim); }
+
+/* Status indicator */
+.from-status-row { margin-bottom: 18px; }
+.from-status-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+.status-btn-row { display: flex; gap: 8px; }
+.status-btn {
+  flex: 1; padding: 9px; border-radius: 8px;
+  border: 1px solid var(--border); background: white;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: all 0.15s; text-align: center;
+}
+.status-btn.sel-busy   { background: rgba(192,112,0,0.1); border-color: rgba(192,112,0,0.3); color: #7a4500; }
+.status-btn.sel-absent { background: var(--bg4); border-color: var(--border2); color: var(--text-mid); }
+.status-btn:hover { background: var(--bg3); }
+
+/* Active handover banner */
+.active-handover-card {
+  background: rgba(192,112,0,0.06);
+  border: 1px solid rgba(192,112,0,0.2);
+  border-radius: var(--radius-lg); padding: 20px 24px;
+  margin-bottom: 24px;
+}
+.active-handover-card h3 { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: #7a4500; margin-bottom: 6px; }
+.active-handover-card p  { font-size: 14px; color: var(--text-mid); margin-bottom: 14px; }
+
+/* Full-width below */
+.full-card {
+  background: white; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 28px;
+  box-shadow: var(--shadow-sm); margin-top: 20px;
+}
+
+/* Steps indicator */
+.steps-row { display: flex; gap: 0; margin-bottom: 28px; }
+.step-dot { display: flex; align-items: center; flex: 1; }
+.step-dot-circle {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--bg3); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; font-family: var(--font-mono);
+  color: var(--text-dim); flex-shrink: 0; transition: all 0.2s;
+}
+.step-dot-circle.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+.step-dot-circle.done   { background: rgba(0,150,90,0.1); border-color: var(--ok); color: var(--ok); }
+.step-dot-line { flex: 1; height: 1px; background: var(--border); margin: 0 6px; }
+.step-dot-text { margin-left: 7px; font-size: 12px; color: var(--text-dim); font-weight: 500; }
+.step-dot-text.active { color: var(--text); }
+
+@media (max-width: 768px) {
+  .handover-layout { grid-template-columns: 1fr; }
+  .content { padding: 20px; }
+}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="subheader">
+  <div>
+    <h1>🔄 Nurse Handover</h1>
+    <p>Transfer bed authority to another nurse when you're unavailable</p>
+  </div>
+  <a href="/dashboard" class="btn btn-secondary btn-sm">← Back to Dashboard</a>
+</div>
+
+<div class="content">
+
+  <!-- Active handover warning (if current nurse has active handover) -->
+  <div id="active-handover-banner" style="display:none">
+    <div class="active-handover-card">
+      <h3>🔄 You have an active handover</h3>
+      <p>You handed over your beds to <strong id="handover-to-name">—</strong>. Click below to take them back when you're available.</p>
+      <button class="btn btn-primary" onclick="recallHandover()">
+        <span class="btn-text">↩ I'm back — recall my beds</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="handover-layout">
+
+    <!-- Left: My current state -->
+    <div class="section-card">
+      <div class="section-card-title">Your Status</div>
+      <div class="section-card-desc">Confirm who you are and which beds you want to hand over.</div>
+
+      <!-- Identity -->
+      <div class="identity-box" id="identity-box">
+        <div class="identity-name" id="id-name">—</div>
+        <div class="identity-sub"  id="id-sub">—</div>
+        <div class="identity-pin-row">
+          <span class="identity-pin-label">Your PIN</span>
+          <span class="identity-pin-val" id="id-pin">—</span>
+        </div>
+      </div>
+
+      <!-- Status I'm going to -->
+      <div class="from-status-row">
+        <div class="from-status-label">I'm going to be…</div>
+        <div class="status-btn-row">
+          <div class="status-btn sel-busy" id="sbtn-busy" onclick="selectFromStatus('busy')">🟡 Busy</div>
+          <div class="status-btn" id="sbtn-absent" onclick="selectFromStatus('absent')">⬜ Absent / Off</div>
+        </div>
+      </div>
+
+      <!-- Beds to hand over -->
+      <div>
+        <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;">Select beds to hand over</div>
+        <div id="beds-checklist" class="beds-checkboxes">
+          <div style="font-size:13px;color:var(--text-dim);">Loading your beds…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Who to hand to -->
+    <div class="section-card">
+      <div class="section-card-title">Hand Over To</div>
+      <div class="section-card-desc">Enter the PIN of the nurse who will cover your beds.</div>
+
+      <div id="handover-msg" class="msg-box"></div>
+
+      <div class="form-group">
+        <label class="form-label">Receiving Nurse's PIN</label>
+        <input type="password" id="to-pin" class="big-pin-input" placeholder="• • • • •" maxlength="5" inputmode="numeric" />
+      </div>
+
+      <!-- Nurse lookup preview -->
+      <div id="nurse-preview" style="display:none;background:rgba(0,150,90,0.06);border:1px solid rgba(0,150,90,0.2);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;">
+        <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Receiving nurse</div>
+        <div style="font-size:16px;font-weight:700;color:var(--text)" id="preview-name">—</div>
+        <div style="font-size:12px;color:var(--text-mid)" id="preview-status">—</div>
+      </div>
+
+      <div style="background:rgba(0,113,188,0.05);border:1px solid rgba(0,113,188,0.12);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--accent2);margin-bottom:20px;">
+        ℹ️ The receiving nurse will see the handed-over beds on their own dashboard, marked with your name.
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" id="handover-btn" onclick="initiateHandover()">
+        <span class="btn-text">🔄 Initiate Handover →</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Admin handover panel (if admin) -->
+  <div id="admin-handover-panel" style="display:none;">
+    <div class="full-card">
+      <div class="section-card-title" style="margin-bottom:6px;">Admin: Manual Handover</div>
+      <div style="font-size:13px;color:var(--text-mid);margin-bottom:22px;">As admin you can force a handover between any two nurses using their PINs.</div>
+
+      <div id="admin-handover-msg" class="msg-box"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div class="form-group">
+          <label class="form-label">From Nurse PIN</label>
+          <div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="admin-from-pin" class="form-input" placeholder="11111" maxlength="5" inputmode="numeric" /></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">To Nurse PIN</label>
+          <div class="input-wrap"><span class="input-icon">👩‍⚕️</span><input type="text" id="admin-to-pin" class="form-input" placeholder="22222" maxlength="5" inputmode="numeric" /></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;">
+        <button class="btn btn-primary" id="admin-handover-btn" onclick="adminHandover()">
+          <span class="btn-text">Force Handover</span>
+          <span class="btn-spinner"><div class="spin-ring"></div></span>
+        </button>
+        <button class="btn btn-secondary" onclick="loadHandoverLog()">Refresh Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent handovers -->
+  <div class="full-card" style="margin-top:20px;">
+    <div style="font-family:var(--font-display);font-size:17px;font-weight:600;color:var(--text);margin-bottom:6px;">Recent Handovers</div>
+    <div style="font-size:13px;color:var(--text-mid);margin-bottom:16px;">In your hospital today</div>
+    <div id="mini-log">
+      <div style="text-align:center;padding:30px;color:var(--text-dim);font-size:13px;">No handovers yet.</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/shared.js"></script>
+<script>
+renderNav('');
+if (!DS.requireAuth()) throw 0;
+
+const session  = DS.getSession();
+const isNurse  = session?.role === 'nurse';
+const isAdmin  = session?.role === 'admin';
+
+// Show admin panel if admin
+if (isAdmin) document.getElementById('admin-handover-panel').style.display = 'block';
+
+// Fill identity
+document.getElementById('id-name').textContent = isNurse ? session.name : (session.first_name+' '+session.last_name) + ' (Admin)';
+document.getElementById('id-sub').textContent  = isNurse ? session.hospital_name||'' : session.hospital_name||'';
+document.getElementById('id-pin').textContent  = isNurse ? (session.pin || '—') : 'Admin';
+
+let selectedFromStatus = 'busy';
+let selectedBeds       = [];
+let myBeds             = [];
+
+const DEMO_MY_BEDS = [
+  { bed_id:'BED_01', ward:'ICU-A',  status:'OK',       pct_remaining:96.2 },
+  { bed_id:'BED_02', ward:'ICU-A',  status:'OK',       pct_remaining:42.6 },
+];
+
+const DEMO_NURSES_PIN = {
+  '11111':{ name:'Priya Sharma',  status:'available' },
+  '22222':{ name:'Anita Desai',   status:'busy' },
+  '33333':{ name:'Kavya Nair',    status:'available' },
+  '44444':{ name:'Sunita Rao',    status:'absent' },
+};
+
+function selectFromStatus(s) {
+  selectedFromStatus = s;
+  document.getElementById('sbtn-busy').className   = 'status-btn' + (s==='busy'   ? ' sel-busy'   : '');
+  document.getElementById('sbtn-absent').className = 'status-btn' + (s==='absent' ? ' sel-absent' : '');
+}
+
+// Load my beds
+async function loadMyBeds() {
+  let beds = [];
+  try {
+    const res = await fetch('/api/beds', { headers: DS.headers() });
+    if (res.ok) {
+      const all = await res.json();
+      if (isNurse) beds = all; // server already filters to assigned beds for nurses
+      else beds = all;
+    }
+  } catch { beds = isNurse ? DEMO_MY_BEDS : DEMO_MY_BEDS; }
+
+  myBeds = beds;
+  selectedBeds = beds.map(b=>b.bed_id);
+  renderBedChecklist(beds);
+}
+
+function renderBedChecklist(beds) {
+  if (!beds.length) {
+    document.getElementById('beds-checklist').innerHTML = '<div style="font-size:13px;color:var(--text-dim);">No beds assigned to you yet.</div>';
+    return;
+  }
+  document.getElementById('beds-checklist').innerHTML = beds.map(b => {
+    const checked = selectedBeds.includes(b.bed_id);
+    const pctCls  = b.pct_remaining > 10 ? 'tag-ok' : b.pct_remaining > 5 ? 'tag-warn' : 'tag-danger';
+    return `<div class="bed-checkbox-row ${checked?'checked':''}" onclick="toggleBed('${b.bed_id}')">
+      <div class="bed-checkbox">${checked?'✓':''}</div>
+      <div class="bed-label">${b.bed_id}</div>
+      <div class="bed-ward">${b.ward}</div>
+      <span class="tag ${pctCls} bed-status-chip">${b.pct_remaining?.toFixed(0)}%</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleBed(bedId) {
+  if (selectedBeds.includes(bedId)) selectedBeds = selectedBeds.filter(b=>b!==bedId);
+  else selectedBeds.push(bedId);
+  renderBedChecklist(myBeds);
+}
+
+// PIN preview
+document.getElementById('to-pin').addEventListener('input', async function() {
+  const pin = this.value.trim();
+  this.value = pin.replace(/\D/g,'').slice(0,5);
+  const preview = document.getElementById('nurse-preview');
+  if (pin.length === 5) {
+    // Try to look up the nurse
+    try {
+      // In demo mode use local map
+      const match = DEMO_NURSES_PIN[pin];
+      if (match) {
+        document.getElementById('preview-name').textContent   = match.name;
+        document.getElementById('preview-status').textContent = '● ' + match.status;
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    } catch { preview.style.display = 'none'; }
+  } else { preview.style.display = 'none'; }
+});
+
+async function initiateHandover() {
+  const toPin = document.getElementById('to-pin').value.trim();
+  const btn   = document.getElementById('handover-btn');
+  if (!toPin || toPin.length < 4) { showMsg('handover-msg','error','Enter the receiving nurse PIN.'); return; }
+  if (!selectedBeds.length) { showMsg('handover-msg','error','Select at least one bed to hand over.'); return; }
+  setLoading(btn, true);
+
+  const payload = {
+    to_pin: toPin,
+    from_status: selectedFromStatus,
+    beds: selectedBeds,
+  };
+
+  try {
+    const res  = await fetch('/api/handover/initiate', {method:'POST', headers:DS.headers(), body:JSON.stringify(payload)});
+    const data = await res.json();
+    if (res.ok) {
+      showToast('ok','Handover done',`Beds transferred to ${data.to_nurse}.`);
+      document.getElementById('handover-to-name').textContent = data.to_nurse;
+      document.getElementById('active-handover-banner').style.display = 'block';
+      hideMsg('handover-msg');
+      setLoading(btn,false); loadHandoverLog(); return;
+    }
+    showMsg('handover-msg','error', data.error||'Handover failed.');
+  } catch {
+    // Demo fallback
+    const match = DEMO_NURSES_PIN[toPin];
+    if (match) {
+      showToast('ok','Handover done (demo)',`Beds transferred to ${match.name}.`);
+      document.getElementById('handover-to-name').textContent = match.name;
+      document.getElementById('active-handover-banner').style.display = 'block';
+    } else {
+      showMsg('handover-msg','error','PIN not found. Demo PINs: 11111, 22222, 33333, 44444');
+    }
+  }
+  setLoading(btn, false);
+}
+
+async function recallHandover() {
+  try {
+    const res = await fetch('/api/handover/resolve', {method:'POST', headers:DS.headers()});
+    if (res.ok) {
+      document.getElementById('active-handover-banner').style.display = 'none';
+      showToast('ok','Beds recalled','You have your beds back.');
+      loadHandoverLog(); return;
+    }
+  } catch {}
+  document.getElementById('active-handover-banner').style.display = 'none';
+  showToast('ok','Beds recalled (demo)','You have your beds back.');
+}
+
+async function adminHandover() {
+  const fromPin = document.getElementById('admin-from-pin').value.trim();
+  const toPin   = document.getElementById('admin-to-pin').value.trim();
+  const btn     = document.getElementById('admin-handover-btn');
+  if (!fromPin||!toPin) { showMsg('admin-handover-msg','error','Both PINs required.'); return; }
+  setLoading(btn, true);
+  try {
+    const res  = await fetch('/api/handover/initiate', {method:'POST', headers:DS.headers(), body:JSON.stringify({from_pin:fromPin, to_pin:toPin})});
+    const data = await res.json();
+    if (res.ok) { showToast('ok','Handover done',`${data.to_nurse} is now covering.`); loadHandoverLog(); }
+    else showMsg('admin-handover-msg','error', data.error||'Failed.');
+  } catch {
+    const f = DEMO_NURSES_PIN[fromPin], t = DEMO_NURSES_PIN[toPin];
+    if (f && t) showToast('ok','Handover done (demo)',`${t.name} is now covering ${f.name}'s beds.`);
+    else showMsg('admin-handover-msg','error','Demo: try PINs like 11111 and 33333');
+  }
+  setLoading(btn, false);
+}
+
+async function loadHandoverLog() {
+  let log = [];
+  try {
+    const res = await fetch('/api/handover/log', { headers: DS.headers() });
+    if (res.ok) log = await res.json();
+  } catch {
+    log = [
+      { from_nurse:'Anita Desai', to_nurse:'Kavya Nair', beds:['BED_03','BED_04'], timestamp: new Date(Date.now()-900000).toISOString(), status:'active' }
+    ];
+  }
+  const el = document.getElementById('mini-log');
+  if (!log.length) { el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-dim);font-size:13px;">No handovers yet.</div>'; return; }
+  el.innerHTML = log.slice(0,10).map(entry => {
+    const time = new Date(entry.timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+    const bedChips = (entry.beds||[]).map(b=>`<span style="font-family:var(--font-mono);font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 8px;color:var(--text-mid)">${b}</span>`).join('');
+    const isActive = entry.status==='active';
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:600;color:var(--text);font-size:14px;">${entry.from_nurse} → ${entry.to_nurse}</div>
+        <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">${bedChips}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);">${time}</div>
+        <span class="tag ${isActive?'tag-warn':'tag-ok'}" style="margin-top:4px;">${isActive?'Active':'Resolved'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+loadMyBeds();
+loadHandoverLog();
+</script>
+</body>
+</html>

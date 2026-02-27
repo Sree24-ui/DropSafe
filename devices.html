@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Devices — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+.device-page { padding: 0; }
+
+.subheader {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subheader-left h1 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: white;
+}
+
+.subheader-left p { font-size: 13px; color: var(--text-mid); margin-top: 2px; }
+
+.content-area { padding: 32px 40px; max-width: 1200px; }
+
+/* Token box */
+.token-box {
+  background: white;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.token-box-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(0,113,188,0.15);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.token-box-info { flex: 1; min-width: 200px; }
+.token-box-info h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: white;
+  margin-bottom: 4px;
+}
+
+.token-box-info p { font-size: 13px; color: var(--text-mid); margin-bottom: 12px; }
+
+.token-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.token-value {
+  background: var(--bg3);
+  color: var(--accent2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 1px;
+  flex: 1;
+  word-break: break-all;
+  min-width: 200px;
+}
+
+/* Devices table */
+.devices-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.devices-table {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  width: 100%;
+}
+
+.table-head {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.8fr 1fr 0.8fr 80px;
+  background: var(--bg4);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  gap: 16px;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.8fr 1fr 0.8fr 80px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 16px;
+  transition: background 0.12s;
+}
+
+.table-row:last-child { border-bottom: none; }
+.table-row:hover { background: var(--bg3); }
+
+.cell-primary { font-family: var(--font-mono); font-size: 14px; color: var(--text); font-weight: 500; }
+.cell-secondary { font-size: 13px; color: var(--text-mid); }
+.cell-dim { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); }
+
+.online-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.online-dot::before {
+  content: '';
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: pulse-dot 1.5s infinite;
+}
+
+.online-dot.offline::before {
+  background: var(--text-dim);
+  animation: none;
+}
+
+.row-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+
+/* Add device modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(12,26,46,0.4);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: white;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  width: 480px;
+  max-width: 95vw;
+  animation: modal-in 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes modal-in {
+  from { opacity:0; transform: scale(0.92) translateY(16px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.modal-desc { font-size: 14px; color: var(--text-mid); margin-bottom: 24px; }
+
+.modal-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+/* Firmware snippet */
+.code-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ok);
+  line-height: 1.8;
+  margin: 16px 0;
+  position: relative;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.code-comment { color: var(--text-dim); }
+.code-key     { color: var(--accent2); }
+.code-val     { color: #7a4500; }
+
+.copy-btn {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: var(--bg4);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.copy-btn:hover { color: var(--text); }
+
+/* Empty state */
+.empty-devices {
+  padding: 60px;
+  text-align: center;
+  color: var(--text-mid);
+}
+
+.empty-devices .big-icon { font-size: 48px; margin-bottom: 16px; }
+.empty-devices h3 { font-family: var(--font-display); font-size: 18px; color: white; margin-bottom: 8px; }
+.empty-devices p  { font-size: 14px; max-width: 300px; margin: 0 auto 24px; }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="subheader">
+  <div class="subheader-left">
+    <h1>Devices</h1>
+    <p>Manage DropSafe sensors connected to your hospital</p>
+  </div>
+  <button class="btn btn-primary" onclick="openModal()">+ Register New Device</button>
+</div>
+
+<div class="content-area">
+
+  <!-- Token Box -->
+  <div class="token-box">
+    <div class="token-box-icon">🔑</div>
+    <div class="token-box-info">
+      <h3>Your Hospital Token</h3>
+      <p>Flash this token into every ESP32 device in your hospital. It identifies all your devices securely.</p>
+      <div class="token-display">
+        <div class="token-value" id="hospital-token">Loading…</div>
+        <button class="btn btn-secondary btn-sm" onclick="copyToken()">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Devices list -->
+  <div class="devices-header">
+    <div>
+      <div class="page-title" style="font-size:18px;">Registered Devices</div>
+      <div class="page-subtitle" id="device-count">Loading…</div>
+    </div>
+  </div>
+
+  <div class="devices-table">
+    <div class="table-head">
+      <span>Bed ID</span>
+      <span>Location / Ward</span>
+      <span>Status</span>
+      <span>Last seen</span>
+      <span>Fluid %</span>
+      <span></span>
+    </div>
+    <div id="devices-list">
+      <div class="empty-devices">
+        <div class="big-icon">📡</div>
+        <h3>No devices yet</h3>
+        <p>Register your first DropSafe device to start monitoring.</p>
+        <button class="btn btn-primary" onclick="openModal()">Register Device</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firmware guide -->
+  <div class="card" style="margin-top:24px;">
+    <div style="font-family:var(--font-display);font-size:17px;font-weight:600;color:white;margin-bottom:6px;">
+      📟 Firmware Configuration
+    </div>
+    <p style="font-size:14px;color:var(--text-mid);margin-bottom:0;">
+      Copy this code snippet into your <code style="font-family:var(--font-mono);font-size:12px;color:var(--accent);">dropsafe.ino</code> firmware, replacing the placeholder lines.
+    </p>
+    <div class="code-box" id="firmware-snippet">
+<span class="code-comment">// ── DropSafe Configuration ───────────────────</span>
+<span class="code-key">const char*</span> WIFI_SSID     = <span class="code-val">"YOUR_WIFI_NAME"</span>;
+<span class="code-key">const char*</span> WIFI_PASSWORD = <span class="code-val">"YOUR_WIFI_PASSWORD"</span>;
+<span class="code-key">const char*</span> SERVER_URL    = <span class="code-val">"http://YOUR_SERVER_IP:5000/api/update"</span>;
+<span class="code-key">const char*</span> HOSPITAL_TOKEN= <span class="code-val" id="snippet-token">"LOADING..."</span>;
+<span class="code-key">const char*</span> BED_ID        = <span class="code-val">"BED_01"</span>; <span class="code-comment">// Change per device</span>
+<span class="code-key">const char*</span> WARD          = <span class="code-val">"Ward-A"</span>; <span class="code-comment">// Change per device</span>
+      <button class="copy-btn" onclick="copySnippet()">Copy</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-dim);">Each physical device gets its own BED_ID and WARD. The token stays the same for all devices in your hospital.</p>
+  </div>
+
+</div>
+
+<!-- Add Device Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">Register New Device</div>
+    <div class="modal-desc">Add a new DropSafe sensor to your hospital. You can add its details here and then flash the firmware.</div>
+
+    <div id="modal-msg" class="msg-box"></div>
+
+    <div class="form-group">
+      <label class="form-label">Bed ID</label>
+      <div class="input-wrap">
+        <span class="input-icon">🛏️</span>
+        <input type="text" id="new-bed-id" class="form-input" placeholder="BED_07" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ward / Location</label>
+      <div class="input-wrap">
+        <span class="input-icon">📍</span>
+        <input type="text" id="new-ward" class="form-input" placeholder="ICU-A" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <div class="input-wrap">
+        <span class="input-icon">📝</span>
+        <input type="text" id="new-notes" class="form-input" placeholder="Near window, left side" />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="add-btn" onclick="addDevice()">
+        <span class="btn-text">Register Device</span>
+        <span class="btn-spinner"><div class="spin-ring"></div></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/shared.js"></script>
+<script>
+renderNav('devices');
+if (!DS.requireAuth()) throw 0;
+
+const session = DS.getSession();
+const token   = session?.token || 'N/A';
+document.getElementById('hospital-token').textContent = token;
+document.getElementById('snippet-token').textContent = `"${token}"`;
+
+// Local device registry
+let registeredDevices = JSON.parse(sessionStorage.getItem('ds_devices') || '[]');
+
+function saveDevices() {
+  sessionStorage.setItem('ds_devices', JSON.stringify(registeredDevices));
+}
+
+// Try to fetch beds from server to populate list
+async function loadDevices() {
+  let beds = [];
+  try {
+    const res = await fetch('/api/beds', { headers: DS.headers() });
+    if (res.ok) beds = await res.json();
+  } catch {
+    // Use local registry + demo data
+    beds = [
+      { bed_id:'BED_01', ward:'ICU-A',  pct_remaining:96.2, status:'OK',       online:true,  last_seen: new Date().toISOString() },
+      { bed_id:'BED_02', ward:'ICU-A',  pct_remaining:42.6, status:'OK',       online:true,  last_seen: new Date().toISOString() },
+      { bed_id:'BED_03', ward:'Ward-B', pct_remaining:7.4,  status:'LOW',      online:true,  last_seen: new Date().toISOString() },
+      { bed_id:'BED_04', ward:'Ward-B', pct_remaining:2.8,  status:'CRITICAL', online:true,  last_seen: new Date().toISOString() },
+    ];
+    // Merge registered devices
+    registeredDevices.forEach(d => {
+      if (!beds.find(b => b.bed_id === d.bed_id)) {
+        beds.push({ ...d, pct_remaining: 0, status:'OFFLINE', online:false, last_seen: '--' });
+      }
+    });
+  }
+
+  document.getElementById('device-count').textContent = `${beds.length} device${beds.length===1?'':'s'} registered`;
+
+  if (beds.length === 0) {
+    document.getElementById('devices-list').innerHTML = `
+      <div class="empty-devices">
+        <div class="big-icon">📡</div>
+        <h3>No devices yet</h3>
+        <p>Click "Register New Device" to add your first DropSafe sensor.</p>
+        <button class="btn btn-primary" onclick="openModal()">Register Device</button>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('devices-list').innerHTML = beds.map(b => {
+    const pct = b.pct_remaining ?? 0;
+    const pctCls = pct > 10 ? 'ok' : pct > 5 ? 'warn' : 'crit';
+    const pctColors = { ok: 'var(--ok)', warn: 'var(--warn)', crit: 'var(--danger)' };
+    const lastSeen = b.last_seen && b.last_seen !== '--'
+      ? new Date(b.last_seen).toLocaleTimeString('en-IN',{hour12:false})
+      : '—';
+    const tagMap = { OK:'tag-ok', LOW:'tag-warn', CRITICAL:'tag-danger', OFFLINE:'tag-neutral' };
+
+    return `<div class="table-row">
+      <span class="cell-primary">${b.bed_id}</span>
+      <span class="cell-secondary">${b.ward}</span>
+      <span>
+        <span class="${b.online ? 'online-dot' : 'online-dot offline'}">
+          ${b.online ? 'Online' : 'Offline'}
+        </span>
+      </span>
+      <span class="cell-dim">${lastSeen}</span>
+      <span style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:${pctColors[pctCls]}">
+        ${pct.toFixed(1)}%
+      </span>
+      <div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="deleteDevice('${b.bed_id}')" title="Remove">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Modal
+function openModal()  { document.getElementById('modal').classList.add('open'); }
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('new-bed-id').value  = '';
+  document.getElementById('new-ward').value    = '';
+  document.getElementById('new-notes').value   = '';
+  hideMsg('modal-msg');
+}
+
+async function addDevice() {
+  const bedId = document.getElementById('new-bed-id').value.trim().toUpperCase();
+  const ward  = document.getElementById('new-ward').value.trim();
+  const notes = document.getElementById('new-notes').value.trim();
+  const btn   = document.getElementById('add-btn');
+
+  if (!bedId) { showMsg('modal-msg','error','Please enter a Bed ID.'); return; }
+  if (!ward)  { showMsg('modal-msg','error','Please enter a ward name.'); return; }
+
+  setLoading(btn, true);
+
+  // Save to local registry
+  registeredDevices.push({ bed_id: bedId, ward, notes, added: new Date().toISOString() });
+  saveDevices();
+
+  // Try server
+  try {
+    await fetch('/api/device/register', {
+      method: 'POST', headers: DS.headers(),
+      body: JSON.stringify({ bed_id: bedId, ward, notes })
+    });
+  } catch {}
+
+  await new Promise(r => setTimeout(r, 600));
+  setLoading(btn, false);
+  closeModal();
+  showToast('ok', 'Device Registered', `${bedId} added to ${ward}.`);
+  loadDevices();
+}
+
+function deleteDevice(bedId) {
+  if (!confirm(`Remove ${bedId} from your device list?`)) return;
+  registeredDevices = registeredDevices.filter(d => d.bed_id !== bedId);
+  saveDevices();
+  loadDevices();
+  showToast('warning', 'Device removed', `${bedId} has been removed.`);
+}
+
+function copyToken() {
+  navigator.clipboard.writeText(token).then(() => showToast('ok','Copied','Token copied to clipboard.'));
+}
+
+function copySnippet() {
+  const text = `const char* WIFI_SSID     = "YOUR_WIFI_NAME";
+const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
+const char* SERVER_URL    = "http://YOUR_SERVER_IP:5000/api/update";
+const char* HOSPITAL_TOKEN= "${token}";
+const char* BED_ID        = "BED_01";
+const char* WARD          = "Ward-A";`;
+  navigator.clipboard.writeText(text).then(() => showToast('ok','Copied','Snippet copied to clipboard.'));
+}
+
+// Close modal on overlay click
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+loadDevices();
+setInterval(loadDevices, 10000);
+</script>
+</body>
+</html>

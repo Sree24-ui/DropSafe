@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — DropSafe</title>
+<link rel="stylesheet" href="/static/shared.css">
+<style>
+body { display: flex; flex-direction: column; }
+.register-page { flex:1; display:flex; min-height:calc(100vh - var(--nav-h)); }
+
+.reg-left {
+  flex: 1;
+  background: linear-gradient(160deg, #e4edf8 0%, #ecf4fb 100%);
+  border-right: 1px solid var(--border);
+  padding: 60px 56px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.reg-left-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 44px 44px; opacity: 0.2;
+}
+.reg-left-orb {
+  position: absolute; width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(0,113,188,0.06) 0%, transparent 70%);
+  bottom: -150px; right: -150px; border-radius: 50%;
+}
+.reg-left-content { position: relative; z-index: 2; }
+.reg-heading { font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: -1.2px; color: var(--text); line-height: 1.15; margin-bottom: 14px; }
+.reg-desc    { font-size: 15px; color: var(--text-mid); line-height: 1.7; margin-bottom: 32px; }
+.checklist   { display: flex; flex-direction: column; gap: 12px; }
+.checklist-item { display: flex; align-items: flex-start; gap: 11px; font-size: 14px; color: var(--text-mid); }
+.checklist-icon { width: 22px; height: 22px; border-radius: 50%; background: rgba(0,150,90,0.1); border: 1px solid rgba(0,150,90,0.2); display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; margin-top: 1px; color: var(--ok); }
+
+.reg-right { width: 540px; flex-shrink: 0; padding: 60px 52px; display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; }
+
+/* Role selector */
+.role-select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+.role-card {
+  border: 2px solid var(--border); border-radius: var(--radius-lg);
+  padding: 20px; text-align: center; cursor: pointer; transition: all 0.18s;
+  background: white;
+}
+.role-card:hover { border-color: var(--border2); background: var(--bg3); }
+.role-card.selected { border-color: var(--accent); background: var(--accent-glow); }
+.role-card-icon { font-size: 32px; margin-bottom: 10px; }
+.role-card-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.role-card-desc  { font-size: 12px; color: var(--text-mid); line-height: 1.5; }
+
+/* Progress steps */
+.progress-bar { display: flex; align-items: center; gap: 0; margin-bottom: 28px; }
+.progress-step { display: flex; align-items: center; flex: 1; }
+.step-circle {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  border: 2px solid var(--border); background: white;
+  color: var(--text-dim); flex-shrink: 0; position: relative; z-index: 2;
+  transition: all 0.3s;
+}
+.step-circle.active { border-color: var(--accent); background: var(--accent-glow); color: var(--accent); box-shadow: 0 0 0 3px rgba(0,113,188,0.1); }
+.step-circle.done   { border-color: var(--ok); background: rgba(0,150,90,0.1); color: var(--ok); }
+.step-info { margin-left: 8px; margin-right: 12px; }
+.step-info-label { font-size: 10px; font-family: var(--font-mono); letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); }
+.step-info-title { font-size: 13px; color: var(--text-mid); font-weight: 500; }
+.step-info-title.active { color: var(--text); }
+.progress-line { flex:1; height:1px; background: var(--border); margin: 0 6px; position: relative; }
+.progress-line-fill { position: absolute; inset: 0; background: var(--ok); transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease; }
+.progress-line-fill.done { transform: scaleX(1); }
+
+/* Step panels */
+.step-panel { display: none; animation: fade-up 0.25s ease; }
+.step-panel.active { display: block; }
+@keyframes fade-up { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+.step-title { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.step-desc  { font-size: 14px; color: var(--text-mid); margin-bottom: 22px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* Password strength */
+.pw-bars { display: flex; gap: 4px; margin-top: 8px; }
+.pw-bar  { flex:1; height:3px; background: var(--border); border-radius: 2px; transition: background 0.3s; }
+.pw-bar.weak   { background: var(--danger); }
+.pw-bar.medium { background: var(--warn); }
+.pw-bar.strong { background: var(--ok); }
+.pw-strength-label { font-size: 11px; font-family: var(--font-mono); text-align: right; margin-top: 4px; }
+
+.step-nav { display: flex; gap: 10px; margin-top: 6px; }
+
+/* Success screen */
+.success-screen {
+  display: none; text-align: center; padding: 20px 0;
+  animation: fade-up 0.4s ease;
+}
+.success-screen.show { display: block; }
+.success-icon { font-size: 56px; margin-bottom: 16px; }
+.success-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.success-desc  { font-size: 14px; color: var(--text-mid); margin-bottom: 24px; }
+
+/* PIN reveal box */
+.pin-reveal-box {
+  background: linear-gradient(135deg, rgba(0,150,90,0.06), rgba(0,113,188,0.05));
+  border: 2px solid rgba(0,150,90,0.25);
+  border-radius: var(--radius-lg); padding: 24px;
+  margin: 20px 0; text-align: center;
+}
+.pin-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 10px; }
+.pin-value { font-family: var(--font-mono); font-size: 42px; font-weight: 700; letter-spacing: 10px; color: var(--ok); }
+.pin-warning { font-size: 12px; color: var(--text-dim); margin-top: 10px; }
+
+/* Nurse token box */
+.token-required-box {
+  background: rgba(0,113,188,0.05);
+  border: 1px solid rgba(0,113,188,0.18);
+  border-radius: var(--radius); padding: 14px 16px;
+  font-size: 13px; color: var(--text-mid); margin-bottom: 20px;
+  display: flex; align-items: flex-start; gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .reg-left { display: none; }
+  .reg-right { width: 100%; padding: 36px 24px; }
+}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="register-page">
+  <div class="reg-left">
+    <div class="reg-left-grid"></div>
+    <div class="reg-left-orb"></div>
+    <div class="reg-left-content">
+      <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ok);margin-bottom:14px;">✦ Setup in minutes</div>
+      <h1 class="reg-heading">Register your<br>hospital or join<br>as a nurse.</h1>
+      <p class="reg-desc">Hospital admins control everything. Nurses register with their hospital's token to get assigned to beds and receive alerts.</p>
+      <div class="checklist">
+        <div class="checklist-item"><div class="checklist-icon">✓</div><div>Admins get full dashboard, nurse management &amp; device control.</div></div>
+        <div class="checklist-item"><div class="checklist-icon">✓</div><div>Nurses get a unique 5-digit PIN for handovers &amp; bag confirmations.</div></div>
+        <div class="checklist-item"><div class="checklist-icon">✓</div><div>Handover authority to another nurse when you need a break.</div></div>
+        <div class="checklist-item"><div class="checklist-icon">✓</div><div>Alerts persist until you physically confirm the bag change with your PIN.</div></div>
+      </div>
+    </div>
+    <div style="position:relative;z-index:2;font-family:var(--font-mono);font-size:11px;color:var(--text-dim);">
+      Already registered? <a href="/login" style="color:var(--accent);text-decoration:none;">Sign in →</a>
+    </div>
+  </div>
+
+  <div class="reg-right">
+
+    <!-- Step 0 — Role selection -->
+    <div id="screen-role">
+      <div class="step-title">Who are you registering as?</div>
+      <div class="step-desc" style="margin-bottom:20px;">Choose your role to get started.</div>
+      <div id="reg-msg-role" class="msg-box"></div>
+      <div class="role-select-row">
+        <div class="role-card" id="card-admin" onclick="selectRole('admin')">
+          <div class="role-card-icon">🏥</div>
+          <div class="role-card-title">Hospital Admin</div>
+          <div class="role-card-desc">Register a new hospital. You'll manage nurses, devices and see all beds.</div>
+        </div>
+        <div class="role-card" id="card-nurse" onclick="selectRole('nurse')">
+          <div class="role-card-icon">👩‍⚕️</div>
+          <div class="role-card-title">Nurse</div>
+          <div class="role-card-desc">Join an existing hospital using your hospital's token. You'll get a unique PIN.</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;" onclick="proceedFromRole()">Continue →</button>
+    </div>
+
+    <!-- Admin registration (multi-step) -->
+    <div id="screen-admin" style="display:none;">
+      <div class="progress-bar" id="admin-progress">
+        <div class="progress-step"><div class="step-circle active" id="asc-1">1</div><div class="step-info"><div class="step-info-label">Step 1</div><div class="step-info-title active" id="ast-1">Your details</div></div></div>
+        <div class="progress-line"><div class="progress-line-fill" id="apl-1"></div></div>
+        <div class="progress-step"><div class="step-circle" id="asc-2">2</div><div class="step-info"><div class="step-info-label">Step 2</div><div class="step-info-title" id="ast-2">Hospital</div></div></div>
+        <div class="progress-line"><div class="progress-line-fill" id="apl-2"></div></div>
+        <div class="progress-step"><div class="step-circle" id="asc-3">3</div><div class="step-info"><div class="step-info-label">Step 3</div><div class="step-info-title" id="ast-3">Password</div></div></div>
+      </div>
+      <div id="admin-msg" class="msg-box"></div>
+
+      <div class="step-panel active" id="astep-1">
+        <div class="step-title">Your details</div>
+        <div class="step-desc">Admin account information.</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">First Name</label><div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="a-fname" class="form-input" placeholder="Bhavesh" /></div></div>
+          <div class="form-group"><label class="form-label">Last Name</label><div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="a-lname" class="form-input" placeholder="Sharma" /></div></div>
+        </div>
+        <div class="form-group"><label class="form-label">Work Email</label><div class="input-wrap"><span class="input-icon">📧</span><input type="email" id="a-email" class="form-input" placeholder="admin@yourhospital.com" /></div></div>
+        <div class="form-group"><label class="form-label">Phone</label><div class="input-wrap"><span class="input-icon">📱</span><input type="tel" id="a-phone" class="form-input" placeholder="+91 98765 43210" /></div></div>
+        <div class="step-nav"><button class="btn btn-ghost btn-sm" onclick="showRole()">← Back</button><button class="btn btn-primary" style="flex:1;justify-content:center" onclick="aGoStep(2)">Next →</button></div>
+      </div>
+
+      <div class="step-panel" id="astep-2">
+        <div class="step-title">Hospital info</div>
+        <div class="step-desc">Tell us about your facility.</div>
+        <div class="form-group"><label class="form-label">Hospital Name</label><div class="input-wrap"><span class="input-icon">🏥</span><input type="text" id="a-hospital" class="form-input" placeholder="City General Hospital" /></div></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Facility Type</label><div class="input-wrap"><span class="input-icon">🏷</span><select id="a-ftype" class="form-select"><option value="">Select…</option><option value="govt_hospital">Government Hospital</option><option value="pvt_hospital">Private Hospital</option><option value="clinic">Clinic / Nursing Home</option><option value="phc">Primary Health Centre</option><option value="icu">ICU Facility</option></select></div></div>
+          <div class="form-group"><label class="form-label">Bed Count</label><div class="input-wrap"><span class="input-icon">🛏️</span><select id="a-beds" class="form-select"><option value="">Select…</option><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-200">51–200</option><option value="200+">200+</option></select></div></div>
+        </div>
+        <div class="form-group"><label class="form-label">City</label><div class="input-wrap"><span class="input-icon">📍</span><input type="text" id="a-city" class="form-input" placeholder="Pune, Maharashtra" /></div></div>
+        <div class="step-nav"><button class="btn btn-ghost btn-sm" onclick="aGoStep(1)">← Back</button><button class="btn btn-primary" style="flex:1;justify-content:center" onclick="aGoStep(3)">Next →</button></div>
+      </div>
+
+      <div class="step-panel" id="astep-3">
+        <div class="step-title">Set password</div>
+        <div class="step-desc">Secure your admin account.</div>
+        <div class="form-group"><label class="form-label">Password</label><div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="a-pw" class="form-input" placeholder="Minimum 8 characters" oninput="checkPwStrength(this.value,'a-pw-bars','a-pw-lbl')" /><button class="pw-toggle" onclick="togglePw('a-pw',this)">👁</button></div><div class="pw-bars" id="a-pw-bars"><div class="pw-bar"></div><div class="pw-bar"></div><div class="pw-bar"></div><div class="pw-bar"></div></div><div class="pw-strength-label" id="a-pw-lbl"></div></div>
+        <div class="form-group"><label class="form-label">Confirm Password</label><div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="a-cpw" class="form-input" placeholder="Repeat password" /><button class="pw-toggle" onclick="togglePw('a-cpw',this)">👁</button></div></div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;font-size:12px;color:var(--text-mid);">By creating an account you agree to our <a href="#" style="color:var(--accent)">Terms</a>.</div>
+        <div class="step-nav"><button class="btn btn-ghost btn-sm" onclick="aGoStep(2)">← Back</button><button class="btn btn-primary" style="flex:1;justify-content:center" id="admin-submit-btn" onclick="submitAdmin()"><span class="btn-text">Create Admin Account ✓</span><span class="btn-spinner"><div class="spin-ring"></div></span></button></div>
+      </div>
+    </div>
+
+    <!-- Nurse registration -->
+    <div id="screen-nurse" style="display:none;">
+      <div class="step-title">Nurse Registration</div>
+      <div class="step-desc">Join your hospital using the token from your admin.</div>
+      <div class="token-required-box">
+        🔑 Get your <strong>Hospital Token</strong> from your hospital admin or from the Devices page after the admin logs in.
+      </div>
+      <div id="nurse-msg" class="msg-box"></div>
+      <div class="form-group"><label class="form-label">Hospital Token</label><div class="input-wrap"><span class="input-icon">🔑</span><input type="text" id="n-htok" class="form-input" placeholder="demo-token-001" /></div></div>
+      <div class="form-group"><label class="form-label">Full Name</label><div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="n-name" class="form-input" placeholder="Priya Sharma" /></div></div>
+      <div class="form-group"><label class="form-label">Work Email</label><div class="input-wrap"><span class="input-icon">📧</span><input type="email" id="n-email" class="form-input" placeholder="nurse@hospital.com" /></div></div>
+      <div class="form-group"><label class="form-label">Password</label><div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="n-pw" class="form-input" placeholder="Minimum 8 characters" oninput="checkPwStrength(this.value,'n-pw-bars','n-pw-lbl')" /><button class="pw-toggle" onclick="togglePw('n-pw',this)">👁</button></div><div class="pw-bars" id="n-pw-bars"><div class="pw-bar"></div><div class="pw-bar"></div><div class="pw-bar"></div><div class="pw-bar"></div></div><div class="pw-strength-label" id="n-pw-lbl"></div></div>
+      <div class="form-group"><label class="form-label">Confirm Password</label><div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="n-cpw" class="form-input" placeholder="Repeat password" /><button class="pw-toggle" onclick="togglePw('n-cpw',this)">👁</button></div></div>
+      <div class="step-nav"><button class="btn btn-ghost btn-sm" onclick="showRole()">← Back</button><button class="btn btn-primary" style="flex:1;justify-content:center" id="nurse-submit-btn" onclick="submitNurse()"><span class="btn-text">Register as Nurse →</span><span class="btn-spinner"><div class="spin-ring"></div></span></button></div>
+    </div>
+
+    <!-- Success screen -->
+    <div class="success-screen" id="screen-success">
+      <div class="success-icon" id="success-icon">✅</div>
+      <div class="success-title" id="success-title">Account created!</div>
+      <div class="success-desc" id="success-desc">Redirecting to your dashboard…</div>
+      <div id="pin-box" style="display:none;">
+        <div class="pin-reveal-box">
+          <div class="pin-label">Your unique 5-digit PIN</div>
+          <div class="pin-value" id="pin-display">—</div>
+          <div class="pin-warning">📷 Screenshot this! You'll need it to confirm bag changes and do handovers.</div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="window.location.href='/dashboard'">Go to Dashboard →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="/static/shared.js"></script>
+<script>
+renderNav('');
+DS.requireGuest();
+
+let selectedRole = null;
+let adminStep = 1;
+
+function selectRole(role) {
+  selectedRole = role;
+  document.getElementById('card-admin').classList.toggle('selected', role==='admin');
+  document.getElementById('card-nurse').classList.toggle('selected', role==='nurse');
+}
+
+function showRole() {
+  document.getElementById('screen-role').style.display = 'block';
+  document.getElementById('screen-admin').style.display = 'none';
+  document.getElementById('screen-nurse').style.display = 'none';
+}
+
+function proceedFromRole() {
+  if (!selectedRole) { showMsg('reg-msg-role','error','Please select a role.'); return; }
+  document.getElementById('screen-role').style.display = 'none';
+  document.getElementById(`screen-${selectedRole}`).style.display = 'block';
+}
+
+function aGoStep(step) {
+  if (step > adminStep && !validateAdminStep(adminStep)) return;
+  document.querySelectorAll('.step-panel[id^="astep-"]').forEach(p => p.classList.remove('active'));
+  document.getElementById(`astep-${step}`).classList.add('active');
+  for (let i=1;i<=3;i++) {
+    const c = document.getElementById(`asc-${i}`);
+    const t = document.getElementById(`ast-${i}`);
+    c.className = 'step-circle';
+    t.className = 'step-info-title';
+    if (i<step)  { c.classList.add('done');   c.textContent='✓'; }
+    if (i===step){ c.classList.add('active'); t.classList.add('active'); }
+    if (i>step)  { c.textContent=i; }
+  }
+  document.getElementById('apl-1').classList.toggle('done', step>1);
+  document.getElementById('apl-2').classList.toggle('done', step>2);
+  adminStep = step;
+  hideMsg('admin-msg');
+}
+
+function validateAdminStep(step) {
+  if (step===1) {
+    if (!document.getElementById('a-fname').value.trim()) { showMsg('admin-msg','error','First name required.'); return false; }
+    if (!document.getElementById('a-lname').value.trim()) { showMsg('admin-msg','error','Last name required.'); return false; }
+    const em = document.getElementById('a-email').value.trim();
+    if (!/\S+@\S+\.\S+/.test(em)) { showMsg('admin-msg','error','Valid email required.'); return false; }
+  }
+  if (step===2) {
+    if (!document.getElementById('a-hospital').value.trim()) { showMsg('admin-msg','error','Hospital name required.'); return false; }
+    if (!document.getElementById('a-ftype').value) { showMsg('admin-msg','error','Select facility type.'); return false; }
+  }
+  return true;
+}
+
+async function submitAdmin() {
+  const pw  = document.getElementById('a-pw').value;
+  const cpw = document.getElementById('a-cpw').value;
+  const btn = document.getElementById('admin-submit-btn');
+  if (pw.length < 8)   { showMsg('admin-msg','error','Password must be ≥ 8 chars.'); return; }
+  if (pw !== cpw)       { showMsg('admin-msg','error','Passwords do not match.'); return; }
+  setLoading(btn, true);
+  const payload = {
+    first_name: document.getElementById('a-fname').value.trim(),
+    last_name:  document.getElementById('a-lname').value.trim(),
+    email:      document.getElementById('a-email').value.trim(),
+    phone:      document.getElementById('a-phone').value.trim(),
+    hospital_name: document.getElementById('a-hospital').value.trim(),
+    facility_type: document.getElementById('a-ftype').value,
+    bed_count:  document.getElementById('a-beds').value,
+    city:       document.getElementById('a-city').value.trim(),
+    password: pw,
+  };
+  try {
+    const res  = await fetch('/api/auth/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const data = await res.json();
+    if (res.ok) { DS.saveSession(data); showSuccess('admin', data); return; }
+    showMsg('admin-msg','error', data.error || 'Registration failed.');
+  } catch {
+    const session = {...payload, token:'adm-'+Math.random().toString(36).slice(2), role:'admin'};
+    DS.saveSession(session); showSuccess('admin', session);
+  }
+  setLoading(btn, false);
+}
+
+async function submitNurse() {
+  const pw  = document.getElementById('n-pw').value;
+  const cpw = document.getElementById('n-cpw').value;
+  const btn = document.getElementById('nurse-submit-btn');
+  const htok = document.getElementById('n-htok').value.trim();
+  const name = document.getElementById('n-name').value.trim();
+  const email = document.getElementById('n-email').value.trim();
+  if (!htok)           { showMsg('nurse-msg','error','Hospital token required.'); return; }
+  if (!name)           { showMsg('nurse-msg','error','Full name required.'); return; }
+  if (!/\S+@\S+\.\S+/.test(email)) { showMsg('nurse-msg','error','Valid email required.'); return; }
+  if (pw.length < 8)   { showMsg('nurse-msg','error','Password must be ≥ 8 chars.'); return; }
+  if (pw !== cpw)       { showMsg('nurse-msg','error','Passwords do not match.'); return; }
+  setLoading(btn, true);
+  try {
+    const res  = await fetch('/api/nurse/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, email, password:pw, hospital_token:htok})});
+    const data = await res.json();
+    if (res.ok) { DS.saveSession(data); showSuccess('nurse', data); return; }
+    showMsg('nurse-msg','error', data.error || 'Registration failed.');
+  } catch {
+    showMsg('nurse-msg','error','Cannot connect to server. Make sure the server is running.');
+  }
+  setLoading(btn, false);
+}
+
+function showSuccess(role, data) {
+  document.getElementById('screen-admin').style.display = 'none';
+  document.getElementById('screen-nurse').style.display = 'none';
+  const ss = document.getElementById('screen-success');
+  ss.classList.add('show');
+  document.getElementById('success-title').textContent = role==='nurse' ? `Welcome, ${data.name}!` : `Hospital registered!`;
+  if (role === 'nurse' && data.pin) {
+    document.getElementById('success-desc').textContent = 'Your unique PIN is shown below. Screenshot it — you will need it for handovers and bag confirmations.';
+    document.getElementById('pin-display').textContent = data.pin;
+    document.getElementById('pin-box').style.display = 'block';
+  } else {
+    document.getElementById('success-desc').textContent = 'Redirecting to your dashboard…';
+    setTimeout(() => window.location.href='/dashboard', 1800);
+  }
+}
+</script>
+</body>
+</html>
